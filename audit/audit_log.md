@@ -1,6 +1,6 @@
 # Audit Log
 
-| Date (UTC) | Event / Claim | Action | Reason | Actor |
+| Date (Asia/Aden) | Event / Claim | Action | Reason | Actor |
 |---|---|---|---|---|
 | 2026-12-03 | Repository baseline | Initialized research data files, issue forms, and Evidence Gate workflow | Establish the required evidence-separated data structure and verification path | Research Execution Agent |
 | 2026-12-03 | EVT-0001 | Added to documented timeline as pending gate verification | Primary transcript records the 2004 keynote; U.S. House History & Archives provides contextual support for the formative classification | Research Execution Agent |
