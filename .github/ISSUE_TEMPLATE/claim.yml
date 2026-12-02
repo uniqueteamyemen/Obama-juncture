@@ -1,0 +1,57 @@
+name: Submit a claim for investigation
+description: Structure a sourced or disputed claim for investigation; this does not add it to the timeline.
+title: "[CLAIM] "
+labels: ["claim"]
+body:
+  - type: input
+    id: claim_id
+    attributes:
+      label: Claim ID
+      placeholder: CLM-0001
+    validations:
+      required: true
+  - type: textarea
+    id: claim_statement
+    attributes:
+      label: Claim Statement
+      description: State the claim without presenting it as established fact.
+    validations:
+      required: true
+  - type: input
+    id: dependent_variable
+    attributes:
+      label: Dependent Variable
+    validations:
+      required: true
+  - type: input
+    id: time_window
+    attributes:
+      label: Time Window
+      placeholder: YYYY-MM to YYYY-MM
+    validations:
+      required: true
+  - type: textarea
+    id: falsifier
+    attributes:
+      label: Falsifier
+      description: Specify what evidence would refute the claim.
+    validations:
+      required: true
+  - type: textarea
+    id: counterfactual_hook
+    attributes:
+      label: Counterfactual Hook
+    validations:
+      required: true
+  - type: textarea
+    id: expected_outcome_if_supported
+    attributes:
+      label: Expected Outcome if Supported
+    validations:
+      required: true
+  - type: textarea
+    id: expected_outcome_if_refuted
+    attributes:
+      label: Expected Outcome if Refuted
+    validations:
+      required: true

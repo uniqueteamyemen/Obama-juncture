@@ -1,0 +1,82 @@
+name: Document an event
+description: Submit a source-backed historical event for the evidence gate.
+title: "[EVENT] "
+labels: ["event"]
+body:
+  - type: input
+    id: event_id
+    attributes:
+      label: Event ID
+      placeholder: EVT-0001
+    validations:
+      required: true
+  - type: input
+    id: date
+    attributes:
+      label: Date
+      placeholder: YYYY-MM-DD or documented date expression
+    validations:
+      required: true
+  - type: dropdown
+    id: date_precision
+    attributes:
+      label: Date Precision
+      options: [day, month, quarter, year, approximate]
+    validations:
+      required: true
+  - type: textarea
+    id: event_description
+    attributes:
+      label: Event Description
+      description: Neutral factual description. Avoid causal or evaluative wording.
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options: [Political, Economic, Social, Security, Legal, Personal]
+    validations:
+      required: true
+  - type: input
+    id: source_url
+    attributes:
+      label: Source URL
+      placeholder: https://
+    validations:
+      required: true
+  - type: dropdown
+    id: source_type
+    attributes:
+      label: Source Type
+      options: [primary, secondary, biography]
+    validations:
+      required: true
+  - type: textarea
+    id: included_reason
+    attributes:
+      label: Included Reason
+      description: One specific sentence explaining why this event qualifies.
+    validations:
+      required: true
+  - type: dropdown
+    id: decision_type
+    attributes:
+      label: Decision Type
+      options: [formative, exerted, bidirectional]
+    validations:
+      required: true
+  - type: dropdown
+    id: decision_actor
+    attributes:
+      label: Decision Actor
+      options: [Obama, Obama+others, External, Congress, Court, Foreign_Leader, Voters]
+    validations:
+      required: true
+  - type: dropdown
+    id: impact_scope
+    attributes:
+      label: Impact Scope
+      options: [personal, institutional, national, international]
+    validations:
+      required: true
