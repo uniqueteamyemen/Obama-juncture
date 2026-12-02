@@ -77,7 +77,10 @@ def inspect_event(row, registry, check_network):
     if not valid_date(row.get("date", ""), precision): issues.append("date/date_precision invalid or inconsistent")
     for name, allowed in ALLOWED.items():
         if (row.get(name) or "").strip() not in allowed: issues.append(f"invalid or missing {name}")
+    if None in row: issues.append("CSV row has extra columns")
     if (row.get("interpretation") or "").strip(): issues.append("R6: interpretation must remain blank")
+    if (row.get("source_type") or "").strip() not in {"primary", "secondary", "archive", "biography", "institutional_secondary"}:
+        issues.append("invalid or missing source_type")
     if len((row.get("included_reason") or "").strip()) < 16: warnings.append("included_reason missing or too short for review")
     if len((row.get("gate_notes") or "").strip()) < 8: warnings.append("gate_notes missing or too short")
     source = (row.get("source_url") or "").strip()
@@ -100,6 +103,7 @@ def inspect_claim(row, check_network):
     rid = (row.get("claim_id") or "").strip()
     statement = (row.get("claim_statement") or "").strip()
     source = (row.get("source_url") or "").strip()
+    if None in row: issues.append("CSV row has extra columns")
     if not rid: issues.append("claim_id missing")
     if not statement: issues.append("claim_statement missing")
     if any(term.casefold() in statement.casefold() for term in BANNED): issues.append("R1: prohibited causal/evaluative wording")
@@ -134,7 +138,12 @@ def write_outputs(results):
         notes = "; ".join(r.issues + r.warnings) or "—"
         lines.append(f"| {r.record_id or 'MISSING'} | {r.kind} | {r.status} | {r.source_access} | {notes.replace('|', '/')} |")
     (OUT / "gate_summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    (OUT / "gate_report.json").write_text(json.dumps({"summary": summary, "records": [r.__dict__ for r in results]}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    report = ["# Gate Report", "", f"Generated: {generated}", "", "| ID | Kind | Status | Source access | Issues / warnings |", "|---|---|---|---|---|"]
+    for r in results:
+        detail = "; ".join(r.issues + r.warnings) or "—"
+        report.append(f"| {r.record_id or 'MISSING'} | {r.kind} | {r.status} | {r.source_access} | {detail.replace('|', '/')} |")
+    report.extend(["", "## Scope", "Structural and URL-access checks only; no historical truth or semantic source verification."])
+    (OUT / "gate_report.md").write_text("\n".join(report) + "\n", encoding="utf-8")
     with (OUT / "gate_results.csv").open("w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["record_id", "kind", "status", "source_access", "issues", "warnings", "source_url"])
         w.writeheader()
@@ -158,7 +167,12 @@ def persist_statuses(results):
             if not result: continue
             if kind == "event":
                 row["gate_status"] = result.status.removeprefix("gate:")
-                row["gate_notes"] = "; ".join(result.issues + result.warnings)
+                notes = "; ".join(result.issues + result.warnings)
+                existing = (row.get("gate_notes") or "").strip()
+                if notes:
+                    gate_note = "[Gate] " + notes
+                    if gate_note not in existing:
+                        row["gate_notes"] = (existing + " | " + gate_note).strip(" |")
             else:
                 row["status"] = result.status.removeprefix("gate:")
         with path.open("w", encoding="utf-8", newline="") as f:
