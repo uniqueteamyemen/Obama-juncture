@@ -144,6 +144,18 @@ def inspect_claim(row, check_network):
     if not statement: issues.append("claim_statement missing")
     if any(term.casefold() in statement.casefold() for term in BANNED): issues.append("R1: prohibited causal/evaluative wording")
     if len((row.get("falsifier") or "").strip()) < 8: issues.append("falsifier missing or insufficient")
+    # These analytical enrichment fields are optional and non-blocking.
+    optional_claim_fields = {
+        "dependent_variable": "dependent variable",
+        "time_window": "time window",
+        "counterfactual_hook": "counterfactual hook",
+        "expected_outcome_if_supported": "expected outcome if supported",
+        "expected_outcome_if_refuted": "expected outcome if refuted",
+    }
+    missing_optional = [label for field, label in optional_claim_fields.items()
+                        if not (row.get(field) or "").strip()]
+    if missing_optional:
+        warnings.append("claim incomplete (non-blocking): missing " + ", ".join(missing_optional))
     if not source: issues.append("source_url missing")
     access = "not_checked"
     if check_network and source:
