@@ -43,9 +43,9 @@ def valid_date(value: str, precision: str) -> bool:
     value = (value or "").strip()
     try:
         if precision == "day": date.fromisoformat(value); return True
-        if precision == "month": return bool(re.fullmatch(r"\\d{4}-(0[1-9]|1[0-2])", value))
-        if precision == "quarter": return bool(re.fullmatch(r"\\d{4}-Q[1-4]", value))
-        if precision == "year": return bool(re.fullmatch(r"\\d{4}", value))
+        if precision == "month": return bool(re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", value))
+        if precision == "quarter": return bool(re.fullmatch(r"\d{4}-Q[1-4]", value))
+        if precision == "year": return bool(re.fullmatch(r"\d{4}", value))
         if precision == "approximate": return bool(value)
     except ValueError: return False
     return False
@@ -133,15 +133,15 @@ def write_outputs(results):
     for r in results:
         notes = "; ".join(r.issues + r.warnings) or "—"
         lines.append(f"| {r.record_id or 'MISSING'} | {r.kind} | {r.status} | {r.source_access} | {notes.replace('|', '/')} |")
-    (OUT / "gate_summary.md").write_text("\\n".join(lines) + "\\n", encoding="utf-8")
-    (OUT / "gate_report.json").write_text(json.dumps({"summary": summary, "records": [r.__dict__ for r in results]}, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    (OUT / "gate_summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (OUT / "gate_report.json").write_text(json.dumps({"summary": summary, "records": [r.__dict__ for r in results]}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     with (OUT / "gate_results.csv").open("w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["record_id", "kind", "status", "source_access", "issues", "warnings", "source_url"])
         w.writeheader()
         for r in results:
             w.writerow({"record_id":r.record_id,"kind":r.kind,"status":r.status,"source_access":r.source_access,
                         "issues":"; ".join(r.issues),"warnings":"; ".join(r.warnings),"source_url":r.source_url})
-    (OUT / "labels.json").write_text(json.dumps(dict(counts), indent=2) + "\\n", encoding="utf-8")
+    (OUT / "labels.json").write_text(json.dumps(dict(counts), indent=2) + "\n", encoding="utf-8")
 
 def persist_statuses(results):
     by_key = {(r.kind, r.record_id): r for r in results}
@@ -162,7 +162,7 @@ def persist_statuses(results):
             else:
                 row["status"] = result.status.removeprefix("gate:")
         with path.open("w", encoding="utf-8", newline="") as f:
-            w = csv.DictWriter(f, fieldnames=fields, lineterminator="\\n")
+            w = csv.DictWriter(f, fieldnames=fields, lineterminator="\n")
             w.writeheader(); w.writerows(rows)
 
 def main():
