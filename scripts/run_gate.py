@@ -169,16 +169,27 @@ def write_outputs(results):
              "> **حدود الحكم:** اجتياز البوابة لا يثبت صحة الواقعة تاريخياً ولا أن المصدر يدعم الوصف دلالياً.", "",
              "## Status distribution", "| Status | Count |", "|---|---:|"]
     lines += [f"| {k} | {v} |" for k, v in sorted(counts.items())]
-    lines += ["", "## Record review", "| ID | Kind | Status | URL | Issues / warnings |", "|---|---|---|---|---|"]
+    lines += ["", "## Most frequent issues / warnings", "| Finding | Count |", "|---|---:|"]
+    lines += [f"| {name} | {count} |" for name, count in flags.most_common()]
+    lines += ["", "## Records requiring review"]
     for r in results:
-        notes = "; ".join(r.issues + r.warnings) or "—"
-        lines.append(f"| {r.record_id or 'MISSING'} | {r.kind} | {r.status} | {r.source_access} | {notes.replace('|', '/')} |")
+        if r.status != "gate:passed":
+            lines.append(f"- **{r.record_id or 'MISSING'}** ({r.kind}, {r.status}): " + "; ".join(r.issues + r.warnings))
+    lines += ["", "## Gate boundary",
+              "- This run checks schema, controlled values, neutral wording, source registry metadata, and URL/archive accessibility.",
+              "- It does not perform semantic source reading, independent corroboration, contradiction search, or historical fact adjudication.",
+              "- Claims remain in investigation_queue.csv; this process never promotes them into timeline.csv."]
     (OUT / "gate_summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    report = ["# Gate Report", "", f"Generated: {generated}", "", "| ID | Kind | Status | Source access | Issues / warnings |", "|---|---|---|---|---|"]
+    report = ["# Gate Report", "", f"Generated: {generated}", ""]
     for r in results:
-        detail = "; ".join(r.issues + r.warnings) or "—"
-        report.append(f"| {r.record_id or 'MISSING'} | {r.kind} | {r.status} | {r.source_access} | {detail.replace('|', '/')} |")
-    report.extend(["", "## Scope", "Structural and URL-access checks only; no historical truth or semantic source verification."])
+        report.extend([f"## {r.record_id or 'MISSING'} — {r.kind} — {r.status}",
+                       f"- Description / claim: {r.description}",
+                       f"- Source URL: {r.source_url or 'NOT_FOUND'}",
+                       f"- Source access: {r.source_access}"])
+        if r.archive_url: report.append(f"- Archive URL: {r.archive_url}")
+        report.append("- Findings: " + ("; ".join(r.issues + r.warnings) or "None"))
+        report.append("")
+    report.extend(["## Scope", "Structural and URL-access checks only; no historical truth or semantic source verification."])
     (OUT / "gate_report.md").write_text("\n".join(report) + "\n", encoding="utf-8")
     with (OUT / "gate_results.csv").open("w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["record_id", "kind", "status", "source_access", "issues", "warnings", "source_url"])
