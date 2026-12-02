@@ -12,4 +12,6 @@
 
 | 2026-12-03 | Evidence Gate persistence fix | Corrected push-context repository resolution so automated gate statuses and archive URLs are committed to the branch | The runtime checks passed but the push-context environment variable was empty, preventing the workflow from persisting its results | Research Execution Agent |
 
+| 2026-12-03 | EVT-0004 CSV row | Corrected CSV quoting in included_reason | The comma in the date had created an extra CSV column; the workflow now also flags malformed rows instead of terminating on them | Research Execution Agent |
+
 The five events are an experimental first batch. The interpretation field remains blank in every timeline record. Gate status is provisional until the repository workflow completes source and archive checks.

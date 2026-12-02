@@ -156,6 +156,9 @@ jobs:
               changed = False
               for row in rows:
                   local_errors, local_warnings = [], []
+                  if None in row:
+                      row.pop(None, None)
+                      local_errors.append("CSV row has extra columns")
                   if kind == "timeline":
                       if bad_terms(row.get("event_description", "")):
                           local_errors.append("prohibited wording in event_description")
