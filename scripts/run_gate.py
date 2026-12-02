@@ -84,6 +84,7 @@ def inspect_event(row, registry, check_network):
     if len((row.get("included_reason") or "").strip()) < 16: warnings.append("included_reason missing or too short for review")
     if len((row.get("gate_notes") or "").strip()) < 8: warnings.append("gate_notes missing or too short")
     source = (row.get("source_url") or "").strip()
+    if not source: issues.append("source_url missing")
     reg = registry.get(source)
     if not reg: warnings.append("source URL is not registered in reference/source_registry.csv; source hierarchy not established")
     elif str(reg.get("source_level", "")).strip() not in {"1", "2"}:
@@ -95,7 +96,7 @@ def inspect_event(row, registry, check_network):
     else:
         warnings.append("source URL network status not checked; no access pass granted")
     if (row.get("source_type") or "").strip() == "secondary": warnings.append("secondary source type: seek/record primary evidence")
-    status = "gate:quarantined" if access in {"invalid", "unavailable"} else ("gate:flagged" if issues or warnings else "gate:passed")
+    status = "gate:quarantined" if not source or access in {"invalid", "unavailable"} else ("gate:flagged" if issues or warnings else "gate:passed")
     return Result(rid, "event", status, issues, warnings, desc, source, access)
 
 def inspect_claim(row, check_network):
