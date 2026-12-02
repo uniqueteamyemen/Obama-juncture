@@ -6,7 +6,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urlparse, quote
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
@@ -32,6 +32,7 @@ class Result:
     description: str = ""
     source_url: str = ""
     source_access: str = "not_checked"
+    archive_url: str = ""
 
 def read_csv(path: Path):
     if not path.exists(): return [], []
@@ -66,7 +67,32 @@ def source_registry():
     rows, _ = read_csv(ROOT / "reference" / "source_registry.csv")
     return {r.get("url", "").strip(): r for r in rows if r.get("url", "").strip()}
 
-def inspect_event(row, registry, check_network):
+
+def find_or_create_archive(url: str) -> str:
+    """Return a real Wayback snapshot URL, or empty when no snapshot is confirmed."""
+    cdx = "https://web.archive.org/cdx/search/cdx?url=" + quote(url, safe="") + "&output=json&filter=statuscode:200&fl=timestamp,original&collapse=digest"
+    try:
+        req = urllib.request.Request(cdx, headers={"User-Agent": "obama-juncture-evidence-gate/2.0"})
+        rows = json.loads(urllib.request.urlopen(req, timeout=20).read().decode("utf-8"))
+        if len(rows) > 1:
+            stamp, original = rows[1][0], rows[1][1]
+            return "https://web.archive.org/web/" + stamp + "/" + original
+    except Exception:
+        pass
+    try:
+        req = urllib.request.Request("https://web.archive.org/save/" + url, headers={"User-Agent": "obama-juncture-evidence-gate/2.0"})
+        with urllib.request.urlopen(req, timeout=15) as response:
+            final_url = response.geturl()
+            location = response.headers.get("Content-Location", "")
+            if location.startswith("/"): location = "https://web.archive.org" + location
+            for candidate in (final_url, location):
+                if "web.archive.org/web/" in candidate:
+                    return candidate
+    except Exception:
+        pass
+    return ""
+
+def inspect_event(row, registry, check_network, create_archive=False):
     issues, warnings = [], []
     rid = (row.get("event_id") or "").strip()
     desc = (row.get("event_description") or "").strip()
@@ -95,9 +121,18 @@ def inspect_event(row, registry, check_network):
         if access != "accessible": issues.append(detail or "source URL unavailable")
     else:
         warnings.append("source URL network status not checked; no access pass granted")
+    archive = (row.get("source_archive_url") or "").strip()
+    if check_network and archive:
+        archive_status, _ = check_url(archive)
+        if archive_status != "accessible": warnings.append("source_archive_url is not accessible")
+    elif check_network and create_archive and source and access == "accessible" and not archive:
+        archive = find_or_create_archive(source)
+        if not archive: warnings.append("archive snapshot unavailable; manual archive review required")
+    elif not check_network:
+        warnings.append("archive status not checked")
     if (row.get("source_type") or "").strip() == "secondary": warnings.append("secondary source type: seek/record primary evidence")
     status = "gate:quarantined" if not source or access in {"invalid", "unavailable"} else ("gate:flagged" if issues or warnings else "gate:passed")
-    return Result(rid, "event", status, issues, warnings, desc, source, access)
+    return Result(rid, "event", status, issues, warnings, desc, source, access, archive)
 
 def inspect_claim(row, check_network):
     issues, warnings = [], []
@@ -160,7 +195,7 @@ def persist_statuses(results):
         rows, fields = read_csv(path)
         if not fields: continue
         if kind == "event":
-            for col in ("gate_status", "gate_notes"):
+            for col in ("gate_status", "gate_notes", "source_archive_url"):
                 if col not in fields: fields.append(col)
         elif "status" not in fields: fields.append("status")
         for row in rows:
@@ -168,6 +203,7 @@ def persist_statuses(results):
             if not result: continue
             if kind == "event":
                 row["gate_status"] = result.status.removeprefix("gate:")
+                if result.archive_url: row["source_archive_url"] = result.archive_url
                 notes = "; ".join(result.issues + result.warnings)
                 existing = (row.get("gate_notes") or "").strip()
                 if notes:
@@ -190,7 +226,7 @@ def main():
     timeline, _ = read_csv(DATA / "timeline.csv")
     claims, _ = read_csv(DATA / "investigation_queue.csv")
     registry = source_registry()
-    results = [inspect_event(r, registry, not args.no_url_check) for r in timeline]
+    results = [inspect_event(r, registry, not args.no_url_check, create_archive=args.write) for r in timeline]
     results += [inspect_claim(r, not args.no_url_check) for r in claims]
     write_outputs(results)
     if args.write: persist_statuses(results)
