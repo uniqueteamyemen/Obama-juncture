@@ -17,4 +17,4 @@
 | 2026-12-03 | EVT-0001–EVT-0005 | Evidence Gate passed | All five source URLs returned HTTP 200, archival snapshots were populated and the controlled classifications passed | Research Execution Agent |
 | 2026-12-03 | EVT-0005 | Completed gate_notes justification | Added the required classification and impact-scope rationale to the final timeline row | Research Execution Agent |
 
-The five events are an experimental first batch. The interpretation field remains blank in every timeline record. Gate status is provisional until the repository workflow completes source and archive checks.
+The five events are an experimental first batch. All five have passed the Evidence Gate, and all source_archive_url fields contain verified archive snapshots. The interpretation field remains blank in every timeline record.
