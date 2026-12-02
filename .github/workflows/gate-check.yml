@@ -197,7 +197,10 @@ jobs:
                               changed = True
                           else:
                               local_warnings.append("archive snapshot unavailable; manual archive review required")
-                  row["gate_status"] = "quarantined" if any("source_url" in x for x in local_errors) else ("flagged" if local_errors or local_warnings else "passed")
+                  new_status = "quarantined" if any("source_url" in x for x in local_errors) else ("flagged" if local_errors or local_warnings else "passed")
+                  if row.get("gate_status") != new_status:
+                      row["gate_status"] = new_status
+                      changed = True
                   if local_errors or local_warnings:
                       note = "[Gate] " + "; ".join(local_errors + local_warnings)
                       existing = row.get("gate_notes", "")
