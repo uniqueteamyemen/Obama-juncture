@@ -18,3 +18,5 @@
 | 2026-12-03 | EVT-0005 | Completed gate_notes justification | Added the required classification and impact-scope rationale to the final timeline row | Research Execution Agent |
 
 The five events are an experimental first batch. All five have passed the Evidence Gate, and all source_archive_url fields contain verified archive snapshots. The interpretation field remains blank in every timeline record.
+
+| 2026-12-03 | Evidence Gate runner v1 | Implemented and merged PR #1; added report-first Python runner, safe write mode, source registry checks, date/field validation, Wayback verification, issue intake, and gate artifacts | PR validation run 46991725040 passed for all five events (5/5). First main push exposed a detached-HEAD persistence defect; corrected in PR #2 and verified by run 46991969853. Status persistence completed on main; all five remain `passed`. | Research Execution Agent |
