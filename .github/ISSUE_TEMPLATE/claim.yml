@@ -22,14 +22,14 @@ body:
     attributes:
       label: Dependent Variable
     validations:
-      required: true
+      required: false
   - type: input
     id: time_window
     attributes:
       label: Time Window
       placeholder: YYYY-MM to YYYY-MM
     validations:
-      required: true
+      required: false
   - type: textarea
     id: falsifier
     attributes:
@@ -42,16 +42,16 @@ body:
     attributes:
       label: Counterfactual Hook
     validations:
-      required: true
+      required: false
   - type: textarea
     id: expected_outcome_if_supported
     attributes:
       label: Expected Outcome if Supported
     validations:
-      required: true
+      required: false
   - type: textarea
     id: expected_outcome_if_refuted
     attributes:
       label: Expected Outcome if Refuted
     validations:
-      required: true
+      required: false
