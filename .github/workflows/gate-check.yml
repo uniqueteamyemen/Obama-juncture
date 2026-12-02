@@ -3,11 +3,12 @@ name: Evidence Gate
 on:
   push:
     branches: [main]
-    paths: ["data/**"]
+    paths: ["data/**", "reference/source_registry.csv", "scripts/**", ".github/workflows/gate-check.yml"]
   pull_request:
-    paths: ["data/**"]
+    paths: ["data/**", "reference/source_registry.csv", "scripts/**", ".github/workflows/gate-check.yml"]
   issues:
     types: [opened, edited]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -15,233 +16,115 @@ permissions:
   pull-requests: write
 
 jobs:
-  verify:
+  issue-intake:
+    if: github.event_name == 'issues'
     runs-on: ubuntu-latest
-    timeout-minutes: 3
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.ref || github.ref }}
-
-      - name: Validate evidence and apply gate status
+      - name: Validate issue intake
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
-          EVENT_NAME: ${{ github.event_name }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
           ISSUE_BODY: ${{ github.event.issue.body }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          PR_HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
-          PR_HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
+          ISSUE_LABELS: ${{ toJson(github.event.issue.labels) }}
         run: |
           python - <<'PY'
-          import csv, json, os, re, subprocess, sys, urllib.parse, urllib.request
-          from pathlib import Path
-
-          REPO = os.environ["REPOSITORY"]
-          EVENT = os.environ["EVENT_NAME"]
-          BAD = ["أدى إلى", "بسبب", "نتج عنه", "فشل", "نجح", "كارثي", "عبقري", "ساهم في"]
-          PRECISION = {"day", "month", "quarter", "year", "approximate"}
-          DECISIONS = {"formative", "exerted", "bidirectional"}
-          ACTORS = {"Obama", "Obama+others", "External", "Congress", "Court", "Foreign_Leader", "Voters"}
-          SCOPES = {"personal", "institutional", "national", "international"}
-          CATEGORIES = {"Political", "Economic", "Social", "Security", "Legal", "Personal"}
-          SUBCATEGORIES = {"Speech", "Policy", "Appointment", "Crisis", "Legislation", "Election", "Military_Action", "Agreement", "Statement", "Operation", "Withdrawal", "Executive_Order", "External_Event", "Publication", "Marriage", "Judicial"}
-
-          def http_ok(url):
-              if not url:
-                  return False
+          import json, os, re, subprocess, urllib.request
+          body = os.environ.get("ISSUE_BODY", "") or ""
+          labels = {x.get("name", "") for x in json.loads(os.environ.get("ISSUE_LABELS", "[]"))}
+          is_claim = "claim" in labels or "[CLAIM]" in body[:100].upper()
+          def field(name):
+              pattern = r"^###\s*" + re.escape(name) + r"\s*$\n(.*?)(?=^###\s|\Z)"
+              match = re.search(pattern, body, re.M | re.S | re.I)
+              value = match.group(1).strip() if match else ""
+              return "" if value.lower() in {"_no response_", "no response", "n/a"} else value
+          required = (["Claim ID", "Claim Statement", "Dependent Variable", "Time Window", "Falsifier", "Counterfactual Hook", "Expected Outcome if Supported", "Expected Outcome if Refuted"] if is_claim else
+                      ["Event ID", "Date", "Date Precision", "Event Description", "Category", "Source URL", "Source Type", "Included Reason", "Decision Type", "Decision Actor", "Impact Scope"])
+          errors = ["Missing required field: " + x for x in required if not field(x)]
+          banned = ["أدى إلى", "بسبب", "نتج عنه", "فشل", "نجح", "كارثي", "عبقري", "ساهم في", "led to", "caused by", "resulted in", "failed", "succeeded"]
+          statement = field("Claim Statement" if is_claim else "Event Description")
+          if any(x.casefold() in statement.casefold() for x in banned):
+              errors.append("R1 prohibited wording detected")
+          if not is_claim:
+              allowed = {
+                "Date Precision": {"day", "month", "quarter", "year", "approximate"},
+                "Decision Type": {"formative", "exerted", "bidirectional"},
+                "Decision Actor": {"Obama", "Obama+others", "External", "Congress", "Court", "Foreign_Leader", "Voters"},
+                "Impact Scope": {"personal", "institutional", "national", "international"},
+                "Category": {"Political", "Economic", "Social", "Security", "Legal", "Personal"}}
+              for key, values in allowed.items():
+                  if field(key) not in values: errors.append("Invalid " + key)
+          source = field("Source URL")
+          if source:
               try:
-                  req = urllib.request.Request(url, headers={"User-Agent": "obama-juncture-evidence-gate/1.0"})
+                  req = urllib.request.Request(source, headers={"User-Agent":"obama-juncture-evidence-gate/2.0"})
                   with urllib.request.urlopen(req, timeout=8) as response:
-                      return response.status == 200
-              except Exception:
-                  return False
-
-          def archive_url(url):
-              encoded = urllib.parse.quote(url, safe="")
-              cdx = "https://web.archive.org/cdx/search/cdx?url=" + encoded + "&output=json&filter=statuscode:200&fl=timestamp,original&collapse=digest"
-              try:
-                  req = urllib.request.Request(cdx, headers={"User-Agent": "obama-juncture-evidence-gate/1.0"})
-                  rows = json.loads(urllib.request.urlopen(req, timeout=25).read().decode("utf-8"))
-                  if len(rows) > 1:
-                      return "https://web.archive.org/web/" + rows[1][0] + "/" + url
-              except Exception:
-                  pass
-              try:
-                  req = urllib.request.Request("https://web.archive.org/save/" + url, headers={"User-Agent": "obama-juncture-evidence-gate/1.0"})
-                  with urllib.request.urlopen(req, timeout=12) as response:
-                      final_url = response.geturl()
-                      location = response.headers.get("Content-Location", "")
-                      if location.startswith("/"):
-                          location = "https://web.archive.org" + location
-                      if "web.archive.org/web/" in final_url:
-                          return final_url
-                      if "web.archive.org/web/" in location:
-                          return location
-              except Exception:
-                  pass
-              return ""
-
-          def section(body, label):
-              pattern = r"###\s*" + re.escape(label) + r"\s*\n+(.*?)(?=\n###\s|\Z)"
-              match = re.search(pattern, body or "", re.S | re.I)
-              return match.group(1).strip() if match else ""
-
-          def bad_terms(value):
-              return [term for term in BAD if term.lower() in (value or "").lower()]
-
-          def apply_label(target, number, status):
-              colors = {"gate:passed": "2da44e", "gate:flagged": "d4a72c", "gate:quarantined": "cf222e"}
-              descriptions = {"gate:passed": "Evidence checks passed", "gate:flagged": "Evidence needs review", "gate:quarantined": "Source or evidence is inadmissible"}
-              for name, color in colors.items():
-                  subprocess.run(["gh", "label", "create", name, "--color", color, "--description", descriptions[name], "--force", "--repo", REPO], check=False, capture_output=True)
-              command = ["gh", target, "edit", str(number), "--add-label", status, "--repo", REPO]
-              for old in colors:
-                  if old != status:
-                      command += ["--remove-label", old]
-              subprocess.run(command, check=False)
-
-          errors, warnings = [], []
-          issue_number = os.environ.get("ISSUE_NUMBER", "")
-          pr_number = os.environ.get("PR_NUMBER", "")
-
-          if EVENT == "issues":
-              body = os.environ.get("ISSUE_BODY", "")
-              is_claim = any(x in body.lower() for x in ["dependent variable", "counterfactual hook", "expected outcome if supported"])
-              if is_claim:
-                  required = ["Claim ID", "Claim Statement", "Dependent Variable", "Time Window", "Falsifier", "Counterfactual Hook", "Expected Outcome if Supported", "Expected Outcome if Refuted"]
-                  for field in required:
-                      if not section(body, field):
-                          errors.append("Missing required claim field: " + field)
-                  statement = section(body, "Claim Statement")
-              else:
-                  required = ["Event ID", "Date", "Date Precision", "Event Description", "Category", "Source URL", "Source Type", "Included Reason", "Decision Type", "Decision Actor", "Impact Scope"]
-                  for field in required:
-                      if not section(body, field):
-                          errors.append("Missing required event field: " + field)
-                  statement = section(body, "Event Description")
-                  if section(body, "Date Precision") not in PRECISION:
-                      errors.append("Invalid date_precision")
-                  if section(body, "Decision Type") not in DECISIONS:
-                      errors.append("Invalid decision_type")
-                  if section(body, "Decision Actor") not in ACTORS:
-                      errors.append("Invalid decision_actor")
-                  if section(body, "Impact Scope") not in SCOPES:
-                      errors.append("Invalid impact_scope")
-                  if section(body, "Category") not in CATEGORIES:
-                      errors.append("Invalid category")
-              terms = bad_terms(statement)
-              if terms:
-                  errors.append("Prohibited wording: " + ", ".join(terms))
-              source = section(body, "Source URL")
-              if source and not http_ok(source):
-                  errors.append("source_url did not return HTTP 200")
-              status = "gate:quarantined" if any("HTTP 200" in x for x in errors) else ("gate:flagged" if errors else "gate:passed")
-              if issue_number:
-                  apply_label("issue", issue_number, status)
-              print("Issue gate:", status, errors)
-              sys.exit(1 if errors else 0)
-
-          def inspect_csv(path, kind):
-              global errors, warnings
-              p = Path(path)
-              if not p.exists():
-                  return
-              with p.open("r", encoding="utf-8-sig", newline="") as f:
-                  reader = csv.DictReader(f)
-                  fieldnames = reader.fieldnames or []
-                  rows = list(reader)
-              changed = False
-              for row in rows:
-                  local_errors, local_warnings = [], []
-                  if None in row:
-                      row.pop(None, None)
-                      local_errors.append("CSV row has extra columns")
-                  if kind == "timeline":
-                      if bad_terms(row.get("event_description", "")):
-                          local_errors.append("prohibited wording in event_description")
-                      if row.get("date_precision") not in PRECISION:
-                          local_errors.append("invalid date_precision")
-                      if row.get("decision_type") not in DECISIONS:
-                          local_errors.append("invalid decision_type")
-                      if row.get("decision_actor") not in ACTORS:
-                          local_errors.append("invalid decision_actor")
-                      if row.get("impact_scope") not in SCOPES:
-                          local_errors.append("invalid impact_scope")
-                      if row.get("category") not in CATEGORIES:
-                          local_errors.append("invalid category")
-                      if row.get("sub_category") not in SUBCATEGORIES:
-                          local_errors.append("invalid sub_category")
-                      if row.get("interpretation", "").strip():
-                          local_errors.append("interpretation must remain blank")
-                      if not row.get("gate_notes", "").strip():
-                          local_warnings.append("gate_notes missing")
-                      if not row.get("included_reason", "").strip() or row.get("included_reason", "").strip().lower() in {"event is important", "historically significant", "relevant to obama"}:
-                          local_warnings.append("included_reason missing or generic")
-                      if row.get("source_type", "").strip().lower() == "secondary":
-                          local_warnings.append("secondary-only source")
-                      if row.get("date_precision") in {"approximate", "year"}:
-                          local_warnings.append("coarse date precision")
-                  else:
-                      if bad_terms(row.get("claim_statement", "")):
-                          local_errors.append("prohibited wording in claim_statement")
-                      if not row.get("falsifier", "").strip():
-                          local_warnings.append("claim has no falsifier")
-                  source = row.get("source_url", "").strip()
-                  if not source:
-                      local_errors.append("source_url missing")
-                  elif not http_ok(source):
-                      local_errors.append("source_url did not return HTTP 200")
-                  elif kind == "timeline":
-                      archive = row.get("source_archive_url", "").strip()
-                      if archive and not http_ok(archive):
-                          local_warnings.append("source_archive_url did not return HTTP 200")
-                      elif not archive:
-                          snapshot = archive_url(source)
-                          if snapshot:
-                              row["source_archive_url"] = snapshot
-                              changed = True
-                          else:
-                              local_warnings.append("archive snapshot unavailable; manual archive review required")
-                  new_status = "quarantined" if any("source_url" in x for x in local_errors) else ("flagged" if local_errors or local_warnings else "passed")
-                  if row.get("gate_status") != new_status:
-                      row["gate_status"] = new_status
-                      changed = True
-                  if local_errors or local_warnings:
-                      note = "[Gate] " + "; ".join(local_errors + local_warnings)
-                      existing = row.get("gate_notes", "")
-                      if note not in existing:
-                          row["gate_notes"] = (existing + " | " + note).strip(" |")
-                          changed = True
-                  if local_errors:
-                      errors.extend([row.get("event_id") or row.get("claim_id") or path] + local_errors)
-                  if local_warnings:
-                      warnings.extend([row.get("event_id") or row.get("claim_id") or path] + local_warnings)
-              if changed:
-                  with p.open("w", encoding="utf-8", newline="") as f:
-                      writer = csv.DictWriter(f, fieldnames=fieldnames, lineterminator="\n")
-                      writer.writeheader()
-                      writer.writerows(rows)
-
-          if EVENT in {"push", "pull_request"}:
-              inspect_csv("data/timeline.csv", "timeline")
-              inspect_csv("data/investigation_queue.csv", "claims")
-              if EVENT == "pull_request" and pr_number:
-                  status = "gate:quarantined" if any("source_url" in e for e in errors) else ("gate:flagged" if errors or warnings else "gate:passed")
-                  apply_label("pr", pr_number, status)
-              branch = os.environ.get("PR_HEAD_BRANCH", "") if EVENT == "pull_request" else "main"
-              head_repo = os.environ.get("PR_HEAD_REPOSITORY") or REPO
-              if branch and head_repo == REPO:
-                  subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=False)
-                  subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=False)
-                  subprocess.run(["git", "add", "data/timeline.csv", "data/investigation_queue.csv"], check=False)
-                  diff = subprocess.run(["git", "diff", "--cached", "--quiet"])
-                  if diff.returncode == 1:
-                      subprocess.run(["git", "commit", "-m", "chore: attach source archive snapshots and gate results"], check=True)
-                      subprocess.run(["git", "push", "origin", "HEAD:" + branch], check=True)
-          print("Evidence Gate errors:", errors)
-          print("Evidence Gate warnings:", warnings)
-          sys.exit(1 if errors or warnings else 0)
+                      if response.status != 200: errors.append("Source did not return HTTP 200")
+              except Exception as exc:
+                  errors.append("Source URL unavailable: " + type(exc).__name__)
+          status = "gate:quarantined" if any("Source" in x for x in errors) else ("gate:flagged" if errors else "gate:passed")
+          repo, number = os.environ["REPOSITORY"], os.environ["ISSUE_NUMBER"]
+          colors = {"gate:passed":"2da44e", "gate:flagged":"d4a72c", "gate:quarantined":"cf222e"}
+          for name, color in colors.items():
+              subprocess.run(["gh","label","create",name,"--color",color,"--force","--repo",repo], check=False, capture_output=True)
+          subprocess.run(["gh","issue","edit",number,"--add-label",status,"--repo",repo], check=True)
+          print(json.dumps({"status":status,"errors":errors}, ensure_ascii=False))
+          if errors: raise SystemExit(1)
           PY
+
+  csv-gate:
+    if: github.event_name != 'issues'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          # PRs are evaluated read-only; never push gate commits into a contributor branch.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run Evidence Gate
+        id: gate
+        continue-on-error: true
+        run: |
+          if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
+            python scripts/run_gate.py --write
+          else
+            python scripts/run_gate.py --dry-run
+          fi
+
+      - name: Publish summary
+        if: always()
+        run: |
+          if [ -f outputs/gate_summary.md ]; then
+            cat outputs/gate_summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Persist statuses on main
+        if: github.event_name == 'push' && always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/timeline.csv data/investigation_queue.csv
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(gate): persist structural review statuses"
+            git push
+          fi
+
+      - name: Fail job when hard errors exist
+        if: steps.gate.outcome == 'failure'
+        run: exit 1
+
+      - name: Upload gate outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-gate-outputs
+          path: outputs/
+          if-no-files-found: warn
