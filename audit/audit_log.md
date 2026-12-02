@@ -14,4 +14,7 @@
 
 | 2026-12-03 | EVT-0004 CSV row | Corrected CSV quoting in included_reason | The comma in the date had created an extra CSV column; the workflow now also flags malformed rows instead of terminating on them | Research Execution Agent |
 
+| 2026-12-03 | EVT-0001–EVT-0005 | Evidence Gate passed | All five source URLs returned HTTP 200, archival snapshots were populated and the controlled classifications passed | Research Execution Agent |
+| 2026-12-03 | EVT-0005 | Completed gate_notes justification | Added the required classification and impact-scope rationale to the final timeline row | Research Execution Agent |
+
 The five events are an experimental first batch. The interpretation field remains blank in every timeline record. Gate status is provisional until the repository workflow completes source and archive checks.

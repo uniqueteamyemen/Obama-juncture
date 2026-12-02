@@ -174,6 +174,10 @@ jobs:
                           local_errors.append("invalid category")
                       if row.get("sub_category") not in SUBCATEGORIES:
                           local_errors.append("invalid sub_category")
+                      if row.get("interpretation", "").strip():
+                          local_errors.append("interpretation must remain blank")
+                      if not row.get("gate_notes", "").strip():
+                          local_warnings.append("gate_notes missing")
                       if not row.get("included_reason", "").strip() or row.get("included_reason", "").strip().lower() in {"event is important", "historically significant", "relevant to obama"}:
                           local_warnings.append("included_reason missing or generic")
                       if row.get("source_type", "").strip().lower() == "secondary":
