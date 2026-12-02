@@ -117,6 +117,31 @@ jobs:
             git push
           fi
 
+
+      - name: Label pull request with gate outcome
+        if: github.event_name == 'pull_request' && always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if [ ! -f outputs/labels.json ]; then exit 0; fi
+          STATUS=$(python - <<'PY'
+          import json
+          counts = json.load(open("outputs/labels.json", encoding="utf-8"))
+          if counts.get("gate:quarantined", 0): print("gate:quarantined")
+          elif counts.get("gate:flagged", 0): print("gate:flagged")
+          else: print("gate:passed")
+          PY
+          )
+          case "$STATUS" in
+            gate:passed) COLOR=2da44e ;;
+            gate:flagged) COLOR=d4a72c ;;
+            *) COLOR=cf222e ;;
+          esac
+          gh label create "$STATUS" --color "$COLOR" --force --repo "$REPOSITORY"
+          gh pr edit "$PR_NUMBER" --add-label "$STATUS" --repo "$REPOSITORY"
+
       - name: Fail job when hard errors exist
         if: steps.gate.outcome == 'failure'
         run: exit 1
