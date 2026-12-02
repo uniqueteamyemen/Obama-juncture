@@ -10,4 +10,6 @@
 | 2026-12-03 | Evidence Gate run 1 | Quarantined EVT-0004 source for correction | GitHub Actions runtime did not receive HTTP 200 from the SSA URL; replaced it with the official GovInfo public-law record and retained institutional corroboration | Research Execution Agent |
 | 2026-12-03 | EVT-0005 | Added to documented timeline as pending gate verification | Archived White House statement records the operation and Obama's authorization | Research Execution Agent |
 
+| 2026-12-03 | Evidence Gate persistence fix | Corrected push-context repository resolution so automated gate statuses and archive URLs are committed to the branch | The runtime checks passed but the push-context environment variable was empty, preventing the workflow from persisting its results | Research Execution Agent |
+
 The five events are an experimental first batch. The interpretation field remains blank in every timeline record. Gate status is provisional until the repository workflow completes source and archive checks.

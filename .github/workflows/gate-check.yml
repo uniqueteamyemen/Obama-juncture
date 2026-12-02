@@ -225,7 +225,7 @@ jobs:
                   status = "gate:quarantined" if any("source_url" in e for e in errors) else ("gate:flagged" if errors or warnings else "gate:passed")
                   apply_label("pr", pr_number, status)
               branch = os.environ.get("PR_HEAD_BRANCH", "") if EVENT == "pull_request" else "main"
-              head_repo = os.environ.get("PR_HEAD_REPOSITORY", REPO)
+              head_repo = os.environ.get("PR_HEAD_REPOSITORY") or REPO
               if branch and head_repo == REPO:
                   subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=False)
                   subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=False)
