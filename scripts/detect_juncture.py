@@ -16,7 +16,7 @@ QUANT_FEATURE_MAP={v:f"{v}_log1p_lag1" for v in QUANT_VARS}
 FEATURE_FLOORS={"event_density":1/13/1.4826,"formative_share":0.08,"exerted_share":0.08,
  "bidirectional_share":0.08,"impact_scope_mean":0.25,"actor_diversity":0.10,"category_diversity":0.10}
 for _v in QUANT_VARS: FEATURE_FLOORS[QUANT_FEATURE_MAP[_v]]=0.10
-REPLAY="python -m unittest discover -s tests -v && python scripts/run_gate.py --dry-run && python scripts/detect_juncture.py"
+REPLAY="python scripts/fetch_quantitative.py && python -m unittest discover -s tests -v && python scripts/run_gate.py --dry-run && python scripts/detect_juncture.py"
 
 def read_csv(path):
     with path.open(encoding="utf-8-sig",newline="") as f: return list(csv.DictReader(f))
