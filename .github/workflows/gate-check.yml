@@ -178,7 +178,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/timeline.csv data/investigation_queue.csv data/anchors.csv data/domain_state_series.csv
+          git add data/timeline.csv data/investigation_queue.csv data/anchors.csv data/domain_state_series.csv data/quantitative_observations.csv
           for file in \
             outputs/gate_summary.md \
             outputs/gate_report.md \
