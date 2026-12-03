@@ -3,148 +3,85 @@ name: Evidence Gate
 on:
   push:
     branches: [main]
-    paths: ["data/**", "reference/source_registry.csv", "scripts/**", ".github/workflows/gate-check.yml"]
+    paths: ["data/**", "reference/source_registry.csv", "scripts/**", "tests/**", ".github/workflows/gate-check.yml"]
   pull_request:
-    paths: ["data/**", "reference/source_registry.csv", "scripts/**", ".github/workflows/gate-check.yml"]
-  issues:
-    types: [opened, edited]
+    paths: ["data/**", "reference/source_registry.csv", "scripts/**", "tests/**", ".github/workflows/gate-check.yml"]
   workflow_dispatch:
 
 permissions:
   contents: write
-  issues: write
   pull-requests: write
 
 jobs:
-  issue-intake:
-    if: github.event_name == 'issues'
+  evidence-gate:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Validate issue intake
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-          ISSUE_NUMBER: ${{ github.event.issue.number }}
-          ISSUE_BODY: ${{ github.event.issue.body }}
-          ISSUE_LABELS: ${{ toJson(github.event.issue.labels) }}
-        run: |
-          python - <<'PY'
-          import json, os, re, subprocess, urllib.request
-          body = os.environ.get("ISSUE_BODY", "") or ""
-          labels = {x.get("name", "") for x in json.loads(os.environ.get("ISSUE_LABELS", "[]"))}
-          is_claim = "claim" in labels or "[CLAIM]" in body[:100].upper()
-          def field(name):
-              pattern = r"^###\s*" + re.escape(name) + r"\s*$\n(.*?)(?=^###\s|\Z)"
-              match = re.search(pattern, body, re.M | re.S | re.I)
-              value = match.group(1).strip() if match else ""
-              return "" if value.lower() in {"_no response_", "no response", "n/a"} else value
-          required = (["Claim ID", "Claim Statement", "Dependent Variable", "Time Window", "Falsifier", "Counterfactual Hook", "Expected Outcome if Supported", "Expected Outcome if Refuted"] if is_claim else
-                      ["Event ID", "Date", "Date Precision", "Event Description", "Category", "Source URL", "Source Type", "Included Reason", "Decision Type", "Decision Actor", "Impact Scope"])
-          errors = ["Missing required field: " + x for x in required if not field(x)]
-          banned = ["أدى إلى", "بسبب", "نتج عنه", "فشل", "نجح", "كارثي", "عبقري", "ساهم في", "led to", "caused by", "resulted in", "failed", "succeeded"]
-          statement = field("Claim Statement" if is_claim else "Event Description")
-          if any(x.casefold() in statement.casefold() for x in banned):
-              errors.append("R1 prohibited wording detected")
-          if not is_claim:
-              allowed = {
-                "Date Precision": {"day", "month", "quarter", "year", "approximate"},
-                "Decision Type": {"formative", "exerted", "bidirectional"},
-                "Decision Actor": {"Obama", "Obama+others", "External", "Congress", "Court", "Foreign_Leader", "Voters"},
-                "Impact Scope": {"personal", "institutional", "national", "international"},
-                "Category": {"Political", "Economic", "Social", "Security", "Legal", "Personal"}}
-              for key, values in allowed.items():
-                  if field(key) not in values: errors.append("Invalid " + key)
-          source = field("Source URL")
-          if source:
-              try:
-                  req = urllib.request.Request(source, headers={"User-Agent":"obama-juncture-evidence-gate/2.0"})
-                  with urllib.request.urlopen(req, timeout=8) as response:
-                      if response.status != 200: errors.append("Source did not return HTTP 200")
-              except Exception as exc:
-                  errors.append("Source URL unavailable: " + type(exc).__name__)
-          status = "gate:quarantined" if any("Source" in x for x in errors) else ("gate:flagged" if errors else "gate:passed")
-          repo, number = os.environ["REPOSITORY"], os.environ["ISSUE_NUMBER"]
-          colors = {"gate:passed":"2da44e", "gate:flagged":"d4a72c", "gate:quarantined":"cf222e"}
-          for name, color in colors.items():
-              subprocess.run(["gh","label","create",name,"--color",color,"--force","--repo",repo], check=False, capture_output=True)
-          subprocess.run(["gh","issue","edit",number,"--add-label",status,"--repo",repo], check=True)
-          print(json.dumps({"status":status,"errors":errors}, ensure_ascii=False))
-          if errors: raise SystemExit(1)
-          PY
-
-  csv-gate:
-    if: github.event_name != 'issues'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Check out source
+      - name: Checkout evaluated revision
         uses: actions/checkout@v4
         with:
-          # PRs are evaluated read-only; never push gate commits into a contributor branch.
-          ref: ${{ github.event.pull_request.head.sha || github.ref }}
-          persist-credentials: true
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
+      - name: Run gate unit tests
+        run: python -m unittest discover -s tests -v
+
       - name: Run Evidence Gate
         id: gate
-        continue-on-error: true
         run: |
-          if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
-            python scripts/run_gate.py --write
-          else
+          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
             python scripts/run_gate.py --dry-run
+          else
+            python scripts/run_gate.py --write
           fi
 
-      - name: Publish summary
+      - name: Publish gate summary
         if: always()
         run: |
           if [ -f outputs/gate_summary.md ]; then
             cat outputs/gate_summary.md >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: Persist statuses on main
+      - name: Persist status fields on main only
         if: github.event_name == 'push' && always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/timeline.csv data/investigation_queue.csv
           if ! git diff --cached --quiet; then
-            git commit -m "chore(gate): persist structural review statuses"
+            git commit -m "chore(gate): persist evidence review statuses"
             git push
           fi
 
-
-      - name: Label pull request with gate outcome
+      - name: Reconcile PR gate labels
         if: github.event_name == 'pull_request' && always()
         env:
           GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
+          GH_REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           if [ ! -f outputs/labels.json ]; then exit 0; fi
-          STATUS=$(python - <<'PY'
-          import json
-          counts = json.load(open("outputs/labels.json", encoding="utf-8"))
-          if counts.get("gate:quarantined", 0): print("gate:quarantined")
-          elif counts.get("gate:flagged", 0): print("gate:flagged")
-          else: print("gate:passed")
+          python - <<'PY'
+          import json, os, subprocess, re
+          data=json.load(open('outputs/labels.json',encoding='utf-8'))
+          counts=data.get('statuses',{})
+          if counts.get('gate:quarantined',0): desired='gate:quarantined'
+          elif counts.get('gate:flagged',0): desired='gate:flagged'
+          elif counts.get('gate:rejected',0): desired='gate:rejected'
+          else: desired='gate:passed'
+          repo=os.environ['GH_REPO']; pr=os.environ['PR_NUMBER']
+          current=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/issues/{pr}/labels']))
+          for label in current:
+              name=label['name']
+              if (name.startswith('gate:') or re.match(r'^F\d',name)) and name != desired:
+                  subprocess.run(['gh','api','-X','DELETE',f'repos/{repo}/issues/{pr}/labels/{name}'],check=False)
+          subprocess.run(['gh','label','create',desired,'--color','d4a72c','--force','--repo',repo],check=True)
+          subprocess.run(['gh','pr','edit',pr,'--add-label',desired,'--repo',repo],check=True)
           PY
-          )
-          case "$STATUS" in
-            gate:passed) COLOR=2da44e ;;
-            gate:flagged) COLOR=d4a72c ;;
-            *) COLOR=cf222e ;;
-          esac
-          gh label create "$STATUS" --color "$COLOR" --force --repo "$REPOSITORY"
-          gh pr edit "$PR_NUMBER" --add-label "$STATUS" --repo "$REPOSITORY"
-
-      - name: Fail job when hard errors exist
-        if: steps.gate.outcome == 'failure'
-        run: exit 1
 
       - name: Upload gate outputs
         if: always()
