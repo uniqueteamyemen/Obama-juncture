@@ -1,7 +1,6 @@
 {
   "statuses": {
-    "gate:passed": 4,
-    "gate:flagged": 1
+    "gate:passed": 5
   },
   "flags": {
     "archive snapshot independently screened (overlap=0.818)": 1,
@@ -9,6 +8,6 @@
     "archive snapshot independently screened (overlap=0.714)": 1,
     "archive snapshot independently screened (overlap=1.000)": 1,
     "archive snapshot independently screened (overlap=0.917)": 1,
-    "source archive snapshot missing or could not be confirmed": 1
+    "archive snapshot independently screened (overlap=0.875)": 1
   }
 }

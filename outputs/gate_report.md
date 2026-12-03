@@ -1,6 +1,6 @@
 # Evidence Gate Detailed Report
 
-Generated: 2026-12-03 17:46:24 UTC
+Generated: 2026-12-03 17:56:08 UTC
 
 ## EVT-0001 — event — gate:passed
 - Description: Barack Obama delivered the keynote address at the Democratic National Convention in Boston, Massachusetts.
@@ -50,17 +50,17 @@ Generated: 2026-12-03 17:46:24 UTC
 - Blockers: None
 - Advisory warnings: archive snapshot independently screened (overlap=0.917)
 
-## EVT-0005 — event — gate:flagged
+## EVT-0005 — event — gate:passed
 - Description: President Barack Obama reported that the United States had conducted an operation that killed Osama bin Laden in Abbottabad, Pakistan, and stated that he had authorized an operation there.
 - Source: https://obamawhitehouse.archives.gov/realitycheck/the-press-office/2011/05/02/remarks-president-osama-bin-laden
 - Final URL: https://obamawhitehouse.archives.gov/realitycheck/the-press-office/2011/05/02/remarks-president-osama-bin-laden
-- Archive URL: NOT_AVAILABLE
+- Archive URL: https://web.archive.org/web/20261203173310/https://obamawhitehouse.archives.gov/realitycheck/the-press-office/2011/05/02/remarks-president-osama-bin-laden
 - Source access: accessible
 - Text overlap: 0.875
 - Evidence profile: {"matched_tokens": ["2011", "abbottabad", "authorized", "barack", "bin", "conducted", "had", "killed", "laden", "obama", "operation", "osama", "pakistan", "there"], "missing_numeric_anchors": [], "missing_tokens": ["reported", "stated"], "phrase_match": "conducted an operation that killed Osama bin", "source_excerpt": "d evening. Tonight, I can report to the American people and to the world that the United States has conducted an operation that killed Osama bin Laden, the leader of al Qaeda, and a terrorist who’s responsible for the murder of thousands of innocent men, women, and children. It was nearly 10 years ago that a bright Septemb"}
 - Issues: None
-- Blockers: source archive snapshot missing or could not be confirmed
-- Advisory warnings: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=0.875)
 
 ## Scope
 This is deterministic source screening, not historical adjudication. Human review and independent corroboration remain separate.
