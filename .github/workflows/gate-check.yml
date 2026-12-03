@@ -188,7 +188,8 @@ jobs:
             outputs/juncture_signals.csv \\
             outputs/juncture_precursors.csv \\
             outputs/juncture_summary.json \\
-            outputs/juncture_report.md; do
+            outputs/juncture_report.md \\
+            outputs/juncture_artifact_manifest.json; do
             if [ -f "$file" ]; then git add "$file"; fi
           done
           if ! git diff --cached --quiet; then
