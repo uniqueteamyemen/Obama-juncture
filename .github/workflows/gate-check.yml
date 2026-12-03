@@ -134,9 +134,9 @@ jobs:
         env:
           GATE_EVALUATED_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          # This executes the production write path only inside the disposable Actions checkout.
+          # Run Evidence Gate above already executed --write in this disposable checkout.
+          # Verify its working-tree changes are limited to approved gate-managed columns.
           # The PR workflow never commits or pushes these working-tree CSV changes.
-          python scripts/run_gate.py --write
           python - <<'PY'
           import csv, subprocess
           from pathlib import Path
