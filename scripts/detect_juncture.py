@@ -26,6 +26,7 @@ def robust_score(value,history):
 def build_state_series(timeline):
     buckets={}
     for event in timeline:
+        if event.get("date_precision") == "year": continue
         try: d=date.fromisoformat(event["date"][:10])
         except Exception: continue
         q=(d.month-1)//3+1; buckets.setdefault(f"{d.year}-Q{q}",[]).append(event)
