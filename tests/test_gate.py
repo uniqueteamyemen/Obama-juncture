@@ -283,7 +283,7 @@ class GateTests(unittest.TestCase):
         )
         self.assertEqual(
             gate.normalize_url(by_id["EVT-0004"]["source_url"]),
-            gate.normalize_url("https://obamawhitehouse.archives.gov/the-press-office/remarks-president-and-vice-president-signing-health-insurance-reform-bill/"),
+            gate.normalize_url("https://obamawhitehouse.archives.gov/photos-and-video/video/president-obama-signs-health-reform-law"),
         )
 
         self.assertEqual(
