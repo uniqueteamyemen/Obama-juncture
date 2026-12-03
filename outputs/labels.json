@@ -1,6 +1,7 @@
 {
   "statuses": {
-    "gate:passed": 5
+    "gate:passed": 4,
+    "gate:flagged": 1
   },
   "flags": {
     "archive snapshot independently screened (overlap=0.818)": 1,
@@ -8,6 +9,6 @@
     "archive snapshot independently screened (overlap=0.714)": 1,
     "archive snapshot independently screened (overlap=1.000)": 1,
     "archive snapshot independently screened (overlap=0.917)": 1,
-    "archive snapshot independently screened (overlap=0.875)": 1
+    "archive_snapshot_unavailable: URLError: <urlopen error timed out>": 1
   }
 }
