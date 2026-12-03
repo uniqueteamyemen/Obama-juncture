@@ -13,7 +13,7 @@ SRC-011,Public Law 111-148 — Patient Protection and Affordable Care Act,https:
 SRC-012,Remarks by the President on Osama Bin Laden,https://obamawhitehouse.archives.gov/realitycheck/the-press-office/2011/05/02/remarks-president-osama-bin-laden,1,primary,EVT-0005; May_2_announcement_and_authorization,accessible_at_review
 SRC-013,President Obama Signs Health Reform Into Law,https://obamawhitehouse.archives.gov/photos-and-video/video/president-obama-signs-health-reform-law,1,primary,EVT-0004; direct_signing_video_and_transcript,accessible_at_review
 SRC-014,Remarks by the President and Vice President at Signing of the Health Insurance Reform Bill,https://obamawhitehouse.archives.gov/the-press-office/remarks-president-and-vice-president-signing-health-insurance-reform-bill/,1,primary,EVT-0004; direct_presidential_signing_transcript,accessible_at_review
-SRC-015,"Harvard University Archives photograph catalog: Barack Obama, first Black president of Harvard Law Review",https://hollisarchives.lib.harvard.edu/catalog/hua34016_hua34016c01929,1,archive,EVT-0006,source_page_checked
+SRC-015,Harvard Crimson contemporaneous report: Obama Named New Law Review President,https://www.thecrimson.com/article/1990/2/6/obama-named-new-law-review-president/,1,archive,EVT-0006,source_page_checked
 SRC-016,Open Library bibliographic record: Dreams from My Father,https://openlibrary.org/books/OL23242291M/Dreams_from_my_father,1,archive,EVT-0007,source_page_checked
 SRC-017,"1996 Illinois Senate election, District 13",https://electionsarchive.com/us/il/1996-11-05-general/state-senate-13,1,archive,EVT-0008,source_page_checked
 SRC-018,"1998 Illinois Senate election, District 13",https://electionsarchive.com/us/il/1998-11-03-general/state-senate-13,1,archive,QOBS-002,source_page_checked
@@ -37,8 +37,8 @@ SRC-039,A Promised Land — Penguin Random House publication record,https://www.
 SRC-040,Obama Presidential Center Grand Opening Ceremony,https://www.obama.org/visit/grand-opening/livestream,1,primary,EVT-0031,source_page_checked
 SRC-041,2004 U.S. Senate Results — Federal Elections 2004,https://www.fec.gov/resources/cms-content/documents/federalelections2004.pdf,1,primary,QOBS-004,source_page_checked
 SRC-042,2012 Presidential Popular Vote Summary,https://www.fec.gov/resources/cms-content/documents/2012pres.pdf,1,primary,QOBS-006,source_page_checked
-SRC-045,S. Ann Dunham Papers — Smithsonian National Anthropological Archives,https://sova.si.edu/record/naa.2011-04,1,archive,EVT-0034,source_page_checked
-SRC-046,2004 U.S. Senate Democratic primary in Illinois — Elections Archive,https://electionsarchive.com/us/il/2004-03-16-primary/senate-democratic,1,archive,EVT-0035,source_page_checked
+SRC-045,S. Ann Dunham papers — Smithsonian National Anthropological Archives,https://www.si.edu/object/archives/sova-naa-2011-04,1,archive,EVT-0034,source_page_checked
+SRC-046,2004 Illinois U.S. Senate Democratic primary — Elections Archive,https://electionsarchive.com/us/il/2004-03-16-primary/senate-democratic,1,archive,EVT-0035,source_page_checked
 SRC-047,S.2259 — Congressional Ethics Enforcement Commission Act of 2006,https://www.govinfo.gov/app/details/BILLS-109s2259is,1,primary,EVT-0036,source_page_checked
 SRC-048,S.2261 — Transparency and Integrity in Earmarks Act of 2006,https://www.govinfo.gov/app/details/BILLS-109s2261is,1,primary,EVT-0037,source_page_checked
 SRC-049,"U.S. Senate Roll Call Vote 74, March 16, 2006",https://www.senate.gov/legislative/LIS/roll_call_votes/vote1092/vote_109_2_00074.htm?congress=109&session=2&vote=00074,1,primary,EVT-0038,source_page_checked
@@ -46,4 +46,5 @@ SRC-050,"U.S. Senate Roll Call Vote 181, June 22, 2006",https://www.senate.gov/l
 SRC-051,"U.S. Senate Roll Call Vote 262, September 29, 2006",https://www.senate.gov/legislative/LIS/roll_call_votes/vote1092/vote_109_2_00262.htm,1,primary,EVT-0040,source_page_checked
 SRC-053,"U.S. Senate Roll Call Vote 264, November 14, 2006",https://www.senate.gov/legislative/LIS/roll_call_votes/vote1092/vote_109_2_00264.htm,1,primary,EVT-0042,source_page_checked
 SRC-054,Federal Register API — Obama Presidential Documents by publication date,https://www.federalregister.gov/api/v1/documents.json,1,primary,data/quantitative_observations.csv; Barack Obama; 1994-Q1–2026-Q3,source_page_checked
-SRC-055,The Audacity of Hope — Penguin Random House publisher record,https://www.penguinrandomhouse.com/books/123913/the-audacity-of-hope-by-barack-obama/,1,archive,EVT-0041,source_page_checked
+SRC-055,The Audacity of Hope — Penguin Random House Higher Education publisher record,https://penguinrandomhousehighereducation.com/book/?isbn=9780307237699,1,archive,EVT-0041,source_page_checked
+SRC-056,"U.S. House History, Art & Archives: Barack Obama biography",https://history.house.gov/People/Listing/O/OBAMA%2C-Barack-%28O000167%29/,1,archive,EVT-0043,source_page_checked
