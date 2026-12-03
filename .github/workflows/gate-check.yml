@@ -9,6 +9,20 @@ on:
   issues:
     types: [opened, edited]
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Evidence Gate execution mode
+        required: false
+        type: choice
+        options:
+          - dry-run
+          - write
+        default: dry-run
+      offline:
+        description: Skip source network access (records cannot pass offline)
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -96,19 +110,33 @@ jobs:
         id: gate
         env:
           GATE_EVALUATED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          GATE_MODE: ${{ inputs.mode || 'dry-run' }}
+          GATE_OFFLINE: ${{ inputs.offline || false }}
         run: |
-          # PR write mode runs only inside the disposable Actions checkout.
-          # It creates/verifies missing Wayback snapshots for evaluation, but never commits or pushes.
-          python scripts/run_gate.py --write
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ "$GATE_MODE" = "write" ]; then
+              ARGS=(--write)
+            else
+              ARGS=(--dry-run)
+            fi
+            if [ "$GATE_OFFLINE" = "true" ]; then
+              ARGS+=(--offline)
+            fi
+            python scripts/run_gate.py "${ARGS[@]}"
+          else
+            # PR write mode is isolated to the disposable Actions checkout.
+            # Push-to-main is the only event that persists gate-managed data.
+            python scripts/run_gate.py --write
+          fi
 
       - name: Rehearse isolated write path on PR
         if: github.event_name == 'pull_request'
         env:
           GATE_EVALUATED_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          # This executes the production write path only inside the disposable Actions checkout.
+          # Run Evidence Gate above already executed --write in this disposable checkout.
+          # Verify its working-tree changes are limited to approved gate-managed columns.
           # The PR workflow never commits or pushes these working-tree CSV changes.
-          python scripts/run_gate.py --write
           python - <<'PY'
           import csv, subprocess
           from pathlib import Path
@@ -145,6 +173,14 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/timeline.csv data/investigation_queue.csv
+          for file in \
+            outputs/gate_summary.md \
+            outputs/gate_report.md \
+            outputs/gate_results.csv \
+            outputs/labels.json \
+            outputs/artifact_manifest.json; do
+            if [ -f "$file" ]; then git add "$file"; fi
+          done
           if ! git diff --cached --quiet; then
             git commit -m "chore(gate): persist evidence review statuses"
             git push

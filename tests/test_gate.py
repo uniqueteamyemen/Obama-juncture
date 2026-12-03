@@ -1,3 +1,4 @@
+import csv
 import importlib.util
 import json
 import os
@@ -217,14 +218,26 @@ class GateTests(unittest.TestCase):
             output_dir = Path(tmp)
             with patch.object(gate, "OUT", output_dir), patch.dict(
                 os.environ,
-                {"GITHUB_RUN_ID": "test-run", "GATE_EVALUATED_SHA": "evaluated-head-sha"},
+                {"GITHUB_RUN_ID": "test-run", "GATE_EVALUATED_SHA": "evaluated-head-sha", "GITHUB_REPOSITORY": "test-owner/test-repo"},
             ):
                 gate.write_outputs([])
             manifest = json.loads((output_dir / "artifact_manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(
+                tuple(manifest),
+                ("run_id", "commit_sha", "repository", "replay_command", "files"),
+            )
             self.assertEqual(manifest["run_id"], "test-run")
             self.assertEqual(manifest["commit_sha"], "evaluated-head-sha")
+            self.assertEqual(manifest["repository"], "test-owner/test-repo")
+            self.assertEqual(manifest["replay_command"], gate.REPLAY_COMMAND)
             for name, digest in manifest["files"].items():
                 self.assertEqual(digest, gate._sha256(output_dir / name))
+
+            labels = json.loads((output_dir / "labels.json").read_text(encoding="utf-8"))
+            self.assertEqual(tuple(labels), ("statuses", "flags"))
+            with (output_dir / "gate_results.csv").open(encoding="utf-8", newline="") as stream:
+                reader = csv.DictReader(stream)
+                self.assertEqual(reader.fieldnames, list(gate.GATE_RESULTS_FIELDS))
 
     def test_persist_preserves_human_notes_and_replaces_prior_gate_note(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -290,6 +303,32 @@ class GateTests(unittest.TestCase):
             gate.normalize_url(by_id["EVT-0005"]["source_url"]),
             gate.normalize_url("https://obamawhitehouse.archives.gov/realitycheck/the-press-office/2011/05/02/remarks-president-osama-bin-laden"),
         )
+
+
+    def test_read_only_ui_contract_and_manual_dispatch_inputs(self):
+        claim_template = (gate.ROOT / ".github" / "ISSUE_TEMPLATE" / "claim.yml").read_text(encoding="utf-8")
+        self.assertIn("id: claimed_by", claim_template)
+        self.assertIn("label: Claimed By", claim_template)
+        self.assertIn("required: false", claim_template)
+        self.assertIn("id: source_url", claim_template)
+        self.assertIn("placeholder: https://", claim_template)
+        self.assertIn("options: [primary, secondary, biography, institutional_secondary]", claim_template)
+
+        workflow = (gate.ROOT / ".github" / "workflows" / "gate-check.yml").read_text(encoding="utf-8")
+        self.assertIn("type: choice", workflow)
+        self.assertIn("- dry-run", workflow)
+        self.assertIn("- write", workflow)
+        self.assertIn("type: boolean", workflow)
+        self.assertIn("GATE_MODE", workflow)
+        self.assertIn("GATE_OFFLINE", workflow)
+        for output in (
+            "outputs/gate_summary.md",
+            "outputs/gate_report.md",
+            "outputs/gate_results.csv",
+            "outputs/labels.json",
+            "outputs/artifact_manifest.json",
+        ):
+            self.assertIn(output, workflow)
 
 
 if __name__ == "__main__":
