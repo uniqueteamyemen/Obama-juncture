@@ -46,7 +46,7 @@ def event_quarter(event):
     else:
         return None
     return f"{d.year}-Q{(d.month-1)//3+1}"
-def build_state_series(timeline,quant_observations):
+def build_state_series(timeline,quant_observations=()):
     buckets={}
     for event in timeline:
         try: q=event_quarter(event)
