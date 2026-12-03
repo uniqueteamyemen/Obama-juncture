@@ -146,7 +146,7 @@ def run():
         "- Reverse mining examines the preceding one to four quarters for each anchor.",
         "- Anchors are used only for grouping and retrospective evaluation, never for signal fitting.",
         "- Zero-event quarters remain observed zeros; no forward-fill is applied.","",
-        "## Limitations","All state variables used by the detector are deterministic derivatives of the event timeline. data/quantitative_observations.csv contains six documented election observations; because publication/vintage timestamps are not captured, they are marked retrospective_only and excluded from detector features to prevent lookahead. Metrics are retrospective screening measures, not prospective predictive probabilities.","",
+        "## Limitations","All state variables used by the detector are deterministic derivatives of the event timeline. data/quantitative_observations.csv contains six documented election observations. All are marked retrospective_only and excluded from detector features: available source versions are retrospective compilations or final results and do not establish contemporaneous quarterly vintages for the historical observation dates. Metrics are retrospective screening measures, not prospective predictive probabilities.","",
         f"Replay: `{REPLAY}`",""]
     (OUT/"juncture_report.md").write_text("\n".join(report),encoding="utf-8")
     summary={"status":"evaluated" if len(cold)>=3 else "insufficient_evidence","run_id":os.getenv("GITHUB_RUN_ID","local"),
@@ -157,7 +157,7 @@ def run():
         "cold_test_hit_rate":round(found/len(cold),6) if cold else None,
         "cold_test_false_positive_rate":round(fpr,6) if fpr is not None else None,
         "calibration":"past-only expanding empirical quantiles","features":list(FEATURES),
-        "quantitative_observations":"6 documented election observations; all retrospective_only and excluded because as-of publication timestamps are unavailable","files":{}}
+        "quantitative_observations":"6 documented observations; all retrospective_only and excluded because source vintages do not establish contemporaneous quarterly availability","files":{}}
     for name in ("juncture_signals.csv","juncture_precursors.csv","juncture_report.md"):
         summary["files"][name]=hashlib.sha256((OUT/name).read_bytes()).hexdigest()
     canonical="".join(f"{name}:{digest}\n" for name,digest in sorted(summary["files"].items())).encode()
