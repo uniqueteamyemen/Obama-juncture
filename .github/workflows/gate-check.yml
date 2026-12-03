@@ -34,7 +34,7 @@ jobs:
           labels={x.get('name','').lower() for x in json.loads(os.environ.get('ISSUE_LABELS','[]'))}
           is_claim='claim' in labels or '[claim]' in body[:100].lower()
           def field(name):
-              pattern=r'^###\s*'+re.escape(name)+r'\s*\\n(.*?)(?=^###\s|\Z)'
+              pattern=r'^###\s*'+re.escape(name)+r'\s*\n(.*?)(?=^###\s|\Z)'
               m=re.search(pattern,body,re.M|re.S|re.I)
               value=m.group(1).strip() if m else ''
               return '' if value.lower() in {'_no response_','no response','n/a'} else value
