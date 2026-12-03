@@ -248,5 +248,49 @@ class GateTests(unittest.TestCase):
             self.assertNotIn("old machine note", content)
 
 
+    def test_official_corroboration_sources_are_registered_without_duplicate_ids(self):
+        rows, _ = gate.read_csv(gate.ROOT / "reference" / "source_registry.csv")
+        ids = [row["source_id"] for row in rows]
+        self.assertEqual(len(ids), len(set(ids)))
+        expected = {
+            "SRC-008": "https://www.fec.gov/resources/cms-content/documents/tables2008.pdf",
+            "SRC-009": "https://www.govinfo.gov/content/pkg/PLAW-111publ2/html/PLAW-111publ2.htm",
+            "SRC-010": "https://obamawhitehouse.archives.gov/the-press-office/remarks-president-upon-signing-lilly-ledbetter-bill",
+            "SRC-011": "https://www.govinfo.gov/content/pkg/PLAW-111publ148/html/PLAW-111publ148.htm",
+            "SRC-012": "https://obamawhitehouse.archives.gov/realitycheck/the-press-office/2011/05/02/remarks-president-osama-bin-laden",
+            "SRC-013": "https://obamawhitehouse.archives.gov/photos-and-video/video/president-obama-signs-health-reform-law",
+            "SRC-014": "https://obamawhitehouse.archives.gov/the-press-office/remarks-president-and-vice-president-signing-health-insurance-reform-bill/",
+        }
+        actual = {row["source_id"]: row["url"] for row in rows}
+        for source_id, url in expected.items():
+            self.assertEqual(actual.get(source_id), url)
+
+    def test_corrected_timeline_sources_are_registered(self):
+        rows, _ = gate.read_csv(gate.ROOT / "data" / "timeline.csv")
+        by_id = {row["event_id"]: row for row in rows}
+        registry = gate.registry_map()
+        self.assertIn(
+            gate.normalize_url("https://obamawhitehouse.archives.gov/the-press-office/remarks-president-upon-signing-lilly-ledbetter-bill"),
+            registry,
+        )
+        self.assertIn(
+            gate.normalize_url("https://obamawhitehouse.archives.gov/photos-and-video/video/president-obama-signs-health-reform-law"),
+            registry,
+        )
+        self.assertEqual(
+            gate.normalize_url(by_id["EVT-0003"]["source_url"]),
+            gate.normalize_url("https://obamawhitehouse.archives.gov/the-press-office/remarks-president-upon-signing-lilly-ledbetter-bill"),
+        )
+        self.assertEqual(
+            gate.normalize_url(by_id["EVT-0004"]["source_url"]),
+            gate.normalize_url("https://obamawhitehouse.archives.gov/photos-and-video/video/president-obama-signs-health-reform-law"),
+        )
+
+        self.assertEqual(
+            gate.normalize_url(by_id["EVT-0005"]["source_url"]),
+            gate.normalize_url("https://obamawhitehouse.archives.gov/realitycheck/the-press-office/2011/05/02/remarks-president-osama-bin-laden"),
+        )
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

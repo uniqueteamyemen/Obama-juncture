@@ -97,11 +97,9 @@ jobs:
         env:
           GATE_EVALUATED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
-            python scripts/run_gate.py --dry-run
-          else
-            python scripts/run_gate.py --write
-          fi
+          # PR write mode runs only inside the disposable Actions checkout.
+          # It creates/verifies missing Wayback snapshots for evaluation, but never commits or pushes.
+          python scripts/run_gate.py --write
 
       - name: Rehearse isolated write path on PR
         if: github.event_name == 'pull_request'
