@@ -473,7 +473,7 @@ def write_outputs(results):
     lines = [
         "# Evidence Gate Summary", "", f"Generated: {generated}",
         f"Run ID: {os.getenv('GITHUB_RUN_ID', 'local')}",
-        f"Commit SHA: {os.getenv('GITHUB_SHA', 'local/unset')}",
+        f"Commit SHA: {os.getenv('GATE_EVALUATED_SHA', os.getenv('GITHUB_SHA', 'local/unset'))}",
         f"Records: {total}", f"Passed: {passed}/{total} ({passed / total if total else 0:.1%})",
         "", "## Status distribution", "| Status | Count |", "|---|---:|",
     ]
@@ -513,7 +513,7 @@ def write_outputs(results):
 
     with (OUT / "gate_results.csv").open("w", encoding="utf-8", newline="") as stream:
         fields = ["record_id", "kind", "status", "source_access", "match_score", "issues", "blockers",
-                  "warnings", "source_url", "final_url", "evidence"]
+                  "warnings", "source_url", "final_url", "archive_url", "evidence"]
         writer = csv.DictWriter(stream, fieldnames=fields)
         writer.writeheader()
         for result in results:
@@ -522,7 +522,7 @@ def write_outputs(results):
                 "source_access": result.access, "match_score": result.match_score if result.match_score is not None else "",
                 "issues": "; ".join(result.issues), "blockers": "; ".join(result.blockers),
                 "warnings": "; ".join(result.warnings), "source_url": result.url,
-                "final_url": result.final_url, "evidence": result.evidence,
+                "final_url": result.final_url, "archive_url": result.archive_url, "evidence": result.evidence,
             })
 
     (OUT / "labels.json").write_text(
