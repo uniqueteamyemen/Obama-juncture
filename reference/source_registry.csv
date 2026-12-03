@@ -6,7 +6,7 @@ SRC-004,Statement by the President on the Reauthorization of the Indian Health C
 SRC-005,President Obama on Death of Osama bin Laden,https://obamawhitehouse.archives.gov/realitycheck/photos-and-video/video/2011/05/01/president-obama-death-osama-bin-laden/index__q_page=210.html,1,primary,EVT-0005; speeches; May 1 video record,accessible_at_review
 SRC-006,Barack Obama biographical record,https://history.house.gov/People/Listing/O/OBAMA,-Barack-(O000167)/,1,institutional_secondary,EVT-0001; biography; books; public_roles
 SRC-007,2009 Inaugural Ceremonies,https://www.inaugural.senate.gov/56th-inaugural-ceremonies/,1,primary,speeches,accessible_at_review
-SRC-008,2008 Presidential Popular Vote Summary,https://www.fec.gov/resources/cms-content/documents/tables2008.pdf,1,primary,EVT-0002; popular_vote_corrob,accessible_at_review
+SRC-008,2008 Presidential Popular Vote Summary,https://www.fec.gov/resources/cms-content/documents/tables2008.pdf,1,primary,EVT-0002; QOBS-005,accessible_at_review
 SRC-009,Public Law 111-2 — Lilly Ledbetter Fair Pay Act of 2009,https://www.govinfo.gov/content/pkg/PLAW-111publ2/html/PLAW-111publ2.htm,1,primary,EVT-0003; statutory_identity_and_enactment_date,accessible_at_review
 SRC-010,Remarks by the President Upon Signing the Lilly Ledbetter Bill,https://obamawhitehouse.archives.gov/the-press-office/remarks-president-upon-signing-lilly-ledbetter-bill,1,primary,EVT-0003; direct_presidential_signing_record,accessible_at_review
 SRC-011,Public Law 111-148 — Patient Protection and Affordable Care Act,https://www.govinfo.gov/content/pkg/PLAW-111publ148/html/PLAW-111publ148.htm,1,primary,EVT-0004; statutory_identity_and_enactment_date,accessible_at_review
@@ -16,8 +16,8 @@ SRC-014,Remarks by the President and Vice President at Signing of the Health Ins
 SRC-015,"Harvard University Archives photograph catalog: Barack Obama, first Black president of Harvard Law Review",https://hollisarchives.lib.harvard.edu/catalog/hua34016_hua34016c01929,1,archive,EVT-0006,source_page_checked
 SRC-016,Open Library bibliographic record: Dreams from My Father,https://openlibrary.org/books/OL23242291M/Dreams_from_my_father,1,archive,EVT-0007,source_page_checked
 SRC-017,"1996 Illinois Senate election, District 13",https://electionsarchive.com/us/il/1996-11-05-general/state-senate-13,1,archive,EVT-0008,source_page_checked
-SRC-018,"1998 Illinois Senate election, District 13",https://electionsarchive.com/us/il/1998-11-03-general/state-senate-13,https://electionsarchive.com/us/il/1998-11-03-general/state-senate-13,archive,primary,EVT-0009
-SRC-019,2000 U.S. House Democratic primary in Illinois's 1st congressional district,https://electionsarchive.com/us/il/2000-03-21-primary/house-1-democratic,1,archive,EVT-0010,source_page_checked
+SRC-018,"1998 Illinois Senate election, District 13",https://electionsarchive.com/us/il/1998-11-03-general/state-senate-13,1,archive,QOBS-002,source_page_checked
+SRC-019,2000 U.S. House Democratic primary in Illinois's 1st congressional district,https://electionsarchive.com/us/il/2000-03-21-primary/house-1-democratic,1,archive,QOBS-003,source_page_checked
 SRC-020,"Remarks Announcing Candidacy for President in Springfield, Illinois",https://www.presidency.ucsb.edu/documents/remarks-announcing-candidacy-for-president-springfield-illinois,1,archive,EVT-0011,source_page_checked
 SRC-021,Address Accepting the Presidential Nomination in Denver,https://www.presidency.ucsb.edu/documents/address-accepting-the-presidential-nomination-the-democratic-national-convention-denver,1,archive,EVT-0012,source_page_checked
 SRC-023,Remarks on Signing the American Recovery and Reinvestment Act of 2009,https://www.presidency.ucsb.edu/documents/statement-signing-the-american-recovery-and-reinvestment-act-2009,1,archive,EVT-0014,source_page_checked
@@ -35,5 +35,5 @@ SRC-037,"Farewell Address to the Nation From Chicago, Illinois",https://www.pres
 SRC-038,Barack Obama: White House Presidential Biography,https://obamawhitehouse.archives.gov/1600/presidents/barackobama,1,archive,EVT-0029,source_page_checked
 SRC-039,A Promised Land — Penguin Random House publication record,https://www.penguinrandomhouse.com/books/562882/a-promised-land-by-barack-obama/9781524763183/,1,archive,EVT-0030,source_page_checked
 SRC-040,Obama Presidential Center Grand Opening Ceremony,https://www.obama.org/visit/grand-opening/livestream,1,primary,EVT-0031,source_page_checked
-SRC-041,2004 U.S. Senate Results — Federal Elections 2004,https://www.fec.gov/resources/cms-content/documents/federalelections2004.pdf,1,primary,EVT-0001; Illinois Senate popular vote corroboration,source_page_checked
-SRC-042,2012 Presidential Popular Vote Summary,https://www.fec.gov/resources/cms-content/documents/2012pres.pdf,1,primary,EVT-0020; presidential popular vote corroboration,source_page_checked
+SRC-041,2004 U.S. Senate Results — Federal Elections 2004,https://www.fec.gov/resources/cms-content/documents/federalelections2004.pdf,1,primary,QOBS-004,source_page_checked
+SRC-042,2012 Presidential Popular Vote Summary,https://www.fec.gov/resources/cms-content/documents/2012pres.pdf,1,primary,QOBS-006,source_page_checked
