@@ -158,6 +158,11 @@ def fetch_source(url: str, timeout: int = 8, retries: int = 2, max_bytes: int = 
     if not _safe_http_url(url):
         return "invalid", "", "invalid or non-public HTTP(S) URL", ""
     last_error = ""
+    archive_host = (urlparse(url).hostname or "").lower() == "web.archive.org"
+    if archive_host:
+        time.sleep(2.5)
+        timeout = max(timeout, 25)
+        retries = max(retries, 3)
     for attempt in range(retries + 1):
         try:
             request = Request(
@@ -193,7 +198,10 @@ def fetch_source(url: str, timeout: int = 8, retries: int = 2, max_bytes: int = 
         except Exception as exc:
             last_error = f"{type(exc).__name__}: {exc}"
             if attempt < retries:
-                time.sleep(0.25 * (attempt + 1))
+                if archive_host:
+                    time.sleep(10 * (attempt + 1))
+                else:
+                    time.sleep(0.25 * (attempt + 1))
     return "unavailable", "", last_error or "source unavailable", ""
 
 
