@@ -38,8 +38,9 @@ class GateTests(unittest.TestCase):
         self.assertFalse(g.valid_date('2008-19-44','day'))
 
     def test_numeric_identifier_must_match_exactly(self):
-        score,evidence,missing=g.semantic_match('President signed Public Law 111-148 in 2010.','President signed a public law in 2010.')
+        score,evidence,missing,phrase=g.semantic_match('President signed the Patient Protection and Affordable Care Act, Public Law 111-148 in 2010.','President Barack Obama signed the Patient Protection and Affordable Care Act in 2010.')
         self.assertIn('111-148',missing)
+        self.assertTrue(phrase)
 
     def test_claim_has_no_event_date_requirement(self):
         row={'claim_id':'C-1','claim_statement':'A claim about the policy record',
