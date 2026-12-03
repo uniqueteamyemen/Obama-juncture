@@ -271,9 +271,15 @@ def archive_snapshot_matches(source_url: str, archive_url: str) -> bool:
     parsed = urlparse(archive_url or "")
     if parsed.hostname not in {"web.archive.org", "www.web.archive.org"}:
         return False
-    match = re.match(r"^/web/(\d{8,14})(?:id_)?/(https?://.+)$", parsed.path)
-    return bool(match and normalize_url(unquote(match.group(2))) == normalize_url(source_url))
-
+    full_path = parsed.path + ("?" + parsed.query if parsed.query else "")
+    match = re.match(r"^/web/(\d{8,14})(?:id_)?/(https?://.+)$", full_path)
+    if not match:
+        return False
+    snap = match.group(2)
+    return (
+        normalize_url(snap) == normalize_url(source_url)
+        or normalize_url(unquote(snap)) == normalize_url(unquote(source_url))
+    )
 
 def find_or_create_archive(url: str) -> str:
     """Return a confirmed Wayback snapshot; never treat an unconfirmed save request as success."""
