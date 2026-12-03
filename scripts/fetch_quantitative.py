@@ -31,28 +31,39 @@ def document_class(value):
     if "memorandum" in v: return "presidential_memorandum"
     return "other_presidential_document"
 def fetch_all():
-    page=1; pages=None; documents=[]
-    while pages is None or page<=pages:
-        params=[
-            ("conditions[type][]","PRESDOCU"),
-            ("conditions[president][]",PRESIDENT_SLUG),
-            ("conditions[publication_date][gte]",START.isoformat()),
-            ("conditions[publication_date][lte]",END.isoformat()),
-            ("per_page","1000"),("page",str(page)),("order","oldest"),
-            ("fields[]","document_number"),("fields[]","publication_date"),
-            ("fields[]","subtype"),("fields[]","title"),
-        ]
-        url=API+"?"+urlencode(params)
-        request=Request(url,headers={"User-Agent":"Obama-Juncture-Research/1.0 (reproducible historical series)","Accept":"application/json"})
-        with urlopen(request,timeout=60) as response:
-            payload=json.loads(response.read().decode("utf-8"))
-        results=payload.get("results")
-        if not isinstance(results,list): raise RuntimeError("Federal Register API response lacks a results list")
-        documents.extend(results)
-        pages=int(payload.get("total_pages",page))
-        if not results: break
-        page+=1
-        if page<=pages: time.sleep(0.15)
+    """Fetch one calendar year per API query so no query crosses the 2,000-result cap."""
+    documents=[]
+    for year in range(START.year,END.year+1):
+        year_start=date(year,1,1)
+        year_end=date(year,12,31)
+        if year_start<START: year_start=START
+        if year_end>END: year_end=END
+        page=1; pages=None
+        while pages is None or page<=pages:
+            params=[
+                ("conditions[type][]","PRESDOCU"),
+                ("conditions[president][]",PRESIDENT_SLUG),
+                ("conditions[publication_date][gte]",year_start.isoformat()),
+                ("conditions[publication_date][lte]",year_end.isoformat()),
+                ("per_page","1000"),("page",str(page)),("order","oldest"),
+                ("fields[]","document_number"),("fields[]","publication_date"),
+                ("fields[]","subtype"),("fields[]","title"),
+            ]
+            url=API+"?"+urlencode(params)
+            request=Request(url,headers={"User-Agent":"Obama-Juncture-Research/1.0 (reproducible historical series)","Accept":"application/json"})
+            with urlopen(request,timeout=60) as response:
+                payload=json.loads(response.read().decode("utf-8"))
+            results=payload.get("results")
+            if not isinstance(results,list):
+                raise RuntimeError(f"Federal Register API response lacks results for {year}")
+            documents.extend(results)
+            pages=int(payload.get("total_pages",page))
+            if pages>2:
+                raise RuntimeError(f"Annual Federal Register query for {year} unexpectedly exceeds 2,000 results ({pages} pages)")
+            if not results: break
+            page+=1
+            if page<=pages: time.sleep(0.15)
+        print(f"Fetched {year}: {sum(1 for d in documents if d.get('publication_date','').startswith(str(year)))} documents",flush=True)
     return documents
 def build_rows(documents):
     counts=Counter()
@@ -73,7 +84,7 @@ def build_rows(documents):
     while (year,quarter)<=(2026,3):
         q=f"{year}-Q{quarter}"
         total=counts[(q,"presidential_document_count")]
-        sub=sum(counts[(q,v)] for v in VARIABLES[1:4])
+        sub=sum(counts[(q,v)] for v in ("executive_order","proclamation","presidential_memorandum"))
         values={
             "presidential_document_count":total,
             "executive_order_count":counts[(q,"executive_order")],
@@ -95,7 +106,7 @@ def build_rows(documents):
         if quarter==5: year+=1; quarter=1
     expected=131*len(VARIABLES)
     if len(rows)!=expected: raise RuntimeError(f"Expected {expected} quarterly observations, got {len(rows)}")
-    if sum(1 for r in rows if r["variable"]=="presidential_document_count" and int(r["value"])>0)<20:
+    if sum(1 for r in rows if r["variable"]=="presidential_document_count" and int(r["value"])>0)<80:
         raise RuntimeError("Federal Register response appears incomplete: fewer than 80 active quarters")
     return rows
 def main():
