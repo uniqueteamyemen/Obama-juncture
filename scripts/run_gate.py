@@ -25,6 +25,12 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 OUT = ROOT / "outputs"
 REPLAY_COMMAND = "python -m unittest discover -s tests -v && python scripts/run_gate.py --dry-run"
+GATE_RESULTS_FIELDS = (
+    "record_id", "kind", "status", "source_access", "match_score", "issues",
+    "blockers", "warnings", "source_url", "final_url", "archive_url", "evidence",
+)
+LABELS_CONTRACT_KEYS = ("statuses", "flags")
+MANIFEST_CONTRACT_KEYS = ("run_id", "commit_sha", "repository", "replay_command", "files")
 
 ALLOWED = {
     "date_precision": {"day", "month", "quarter", "year", "approximate"},
@@ -512,8 +518,7 @@ def write_outputs(results):
     (OUT / "gate_report.md").write_text("\n".join(report) + "\n", encoding="utf-8")
 
     with (OUT / "gate_results.csv").open("w", encoding="utf-8", newline="") as stream:
-        fields = ["record_id", "kind", "status", "source_access", "match_score", "issues", "blockers",
-                  "warnings", "source_url", "final_url", "archive_url", "evidence"]
+        fields = list(GATE_RESULTS_FIELDS)
         writer = csv.DictWriter(stream, fieldnames=fields)
         writer.writeheader()
         for result in results:
@@ -525,8 +530,11 @@ def write_outputs(results):
                 "final_url": result.final_url, "archive_url": result.archive_url, "evidence": result.evidence,
             })
 
+    labels_payload = {"statuses": dict(counts), "flags": dict(flags)}
+    if tuple(labels_payload) != LABELS_CONTRACT_KEYS:
+        raise RuntimeError("labels.json contract keys changed")
     (OUT / "labels.json").write_text(
-        json.dumps({"statuses": dict(counts), "flags": dict(flags)}, ensure_ascii=False, indent=2) + "\n",
+        json.dumps(labels_payload, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
     manifest_files = ["gate_summary.md", "gate_report.md", "gate_results.csv", "labels.json"]
@@ -537,6 +545,8 @@ def write_outputs(results):
         "replay_command": REPLAY_COMMAND,
         "files": {name: _sha256(OUT / name) for name in manifest_files},
     }
+    if tuple(manifest) != MANIFEST_CONTRACT_KEYS:
+        raise RuntimeError("artifact_manifest.json contract keys changed")
     (OUT / "artifact_manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
