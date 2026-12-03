@@ -1,32 +1,81 @@
 import importlib.util, unittest
 from pathlib import Path
-spec=importlib.util.spec_from_file_location("juncture",Path(__file__).parents[1]/"scripts"/"detect_juncture.py")
-j=importlib.util.module_from_spec(spec); spec.loader.exec_module(j)
+ROOT=Path(__file__).parents[1]
+spec=importlib.util.spec_from_file_location("juncture",ROOT/"scripts"/"detect_juncture.py")
+j=importlib.util.module_from_spec(spec);spec.loader.exec_module(j)
+
 class JunctureTests(unittest.TestCase):
  def test_148_quarters_and_zero_preservation(self):
   rows=j.build_state_series([])
-  self.assertEqual(len(rows),148); self.assertEqual(rows[0]["quarter"],"1990-Q1"); self.assertEqual(rows[-1]["quarter"],"2026-Q4")
+  self.assertEqual(len(rows),148)
+  self.assertEqual(rows[0]["quarter"],"1990-Q1")
+  self.assertEqual(rows[-1]["quarter"],"2026-Q4")
   self.assertTrue(all(r["event_count"]==0 and r["observation_status"]=="observed_zero" for r in rows))
- def test_year_precision_event_is_not_assigned_to_a_quarter(self):
-  event={"date":"1995","date_precision":"year","decision_type":"formative","decision_actor":"Obama","impact_scope":"personal","category":"Personal"}
-  rows=j.build_state_series([event])
-  self.assertEqual(sum(r["event_count"] for r in rows),0)
- def test_past_only_calibration_minimum(self):
-  self.assertIsNone(j.robust_score(9,[1,2,3,4,5,6,7]))
-  self.assertIsNotNone(j.robust_score(9,[1,2,3,4,5,6,7,8]))
- def test_determinism_and_output_length(self):
-  rows=j.build_state_series([]); self.assertEqual(j.detect(rows),j.detect(rows)); self.assertEqual(len(j.detect(rows)),148)
- def test_future_change_does_not_rewrite_past_signals(self):
-  rows=j.build_state_series([]); before=j.detect(rows); changed=[dict(r) for r in rows]; changed[-1]["event_density"]=99
-  after=j.detect(changed); self.assertEqual(before[:-1],after[:-1])
- def test_cold_test_window_excludes_anchor_quarter(self):
-  rows=[{"quarter":f"2000-Q{i+1}"} for i in range(10)]
-  signals=[{"quarter":r["quarter"],"classification":"normal"} for r in rows]
-  signals[-1]["classification"]="structural_break"
-  anchors=[{"anchor_id":"a","anchor_type":"cold_test","quarter":"2002-Q2"}]
-  metrics=j.cold_test_metrics(rows,signals,anchors)
+ def test_year_and_quarter_precision(self):
+  events=[
+   {"date":"1995","date_precision":"year","decision_type":"formative","decision_actor":"Obama","impact_scope":"personal","category":"Personal"},
+   {"date":"1995-Q3","date_precision":"quarter","decision_type":"formative","decision_actor":"Obama","impact_scope":"personal","category":"Personal"}]
+  rows=j.build_state_series(events)
+  self.assertEqual(sum(r["event_count"] for r in rows),1)
+  self.assertEqual(next(r for r in rows if r["quarter"]=="1995-Q3")["event_count"],1)
+ def test_sparse_scale_has_resolution_floor_and_no_eight_cap(self):
+  score=j.robust_score(1/13,[0.0]*20,"event_density")
+  self.assertIsNotNone(score)
+  self.assertGreater(score,0)
+  self.assertLess(score,2.0)
+  self.assertAlmostEqual(j.robust_scale([0.0]*20,"event_density"),1/13/1.4826)
+ def test_training_windows_have_real_nonzero_events(self):
+  timeline=j.read_csv(ROOT/"data"/"timeline.csv")
+  anchors=j.read_csv(ROOT/"data"/"anchors.csv")
+  rows=j.build_state_series(timeline,[])
+  train,pos,neg,cutoff=j.training_examples(rows,anchors)
+  self.assertEqual(len(train),3)
+  self.assertGreater(sum(int(rows[i]["event_count"]) for i in pos),0)
+  self.assertGreater(sum(int(rows[i]["event_count"]) for i in pos if rows[i]["quarter"].startswith("2006-")),0)
+ def test_reverse_mine_trains_only_on_training_anchors(self):
+  timeline=j.read_csv(ROOT/"data"/"timeline.csv")
+  anchors=j.read_csv(ROOT/"data"/"anchors.csv")
+  rows=j.build_state_series(timeline,[])
+  model=j.train_precursor_rule(rows,anchors)
+  self.assertEqual(model["status"],"trained")
+  self.assertEqual(set(model["training_anchors"]),{a["anchor_id"] for a in anchors if a["anchor_type"]=="train_precutoff"})
+  self.assertTrue(model["weights"])
+  out=j.reverse_mine(rows,anchors,model)
+  cold=[x for x in out if x["anchor_type"]=="cold_test"]
+  self.assertTrue(cold)
+  self.assertTrue(all(x["training_rule_status"]=="trained" for x in cold))
+ def test_zero_signal_resets_detectors_and_is_not_a_cold_test_hit(self):
+  rows=j.build_state_series([])
+  for r in rows:
+   r["event_count"]=0
+   for f in j.EVENT_FEATURES: r[f]=0.0
+   for v in j.QUANT_VARS:
+    r[v+"_lag1"]=""
+    r[j.QUANT_FEATURE_MAP[v]]=""
+  # One active event well before the cold window; then an empty, unchanged quarter.
+  rows[4]["event_count"]=1
+  rows[4]["event_density"]=1.0
+  rows[4]["formative_share"]=1.0
+  model={"status":"trained","weights":{"event_density":1.0},
+   "centers":{"event_density":{"negative_median":0.0,"scale":0.1,"direction":1}},
+   "threshold":0.5,"cutoff_quarter":"1991-Q1"}
+  signals=j.detect(rows,model)
+  zero=signals[8]
+  self.assertEqual(zero["event_count"],0)
+  self.assertEqual(zero["signal_active"],0)
+  self.assertEqual(zero["classification"],"normal")
+  self.assertEqual(zero["page_hinkley"],0)
+  self.assertEqual(zero["cusum"],0)
+  self.assertEqual(zero["learned_rule_hit"],0)
+  anchor=[{"anchor_id":"z","anchor_type":"cold_test","quarter":rows[10]["quarter"]}]
+  metrics=j.cold_test_metrics(rows,signals,anchor,model)
   self.assertEqual(metrics["detected"],0)
- def test_reverse_mining_does_not_use_future_quarters(self):
-  rows=j.build_state_series([]); anchors=[{"anchor_id":"a","anchor_type":"cold_test","quarter":"1992-Q1"}]
-  self.assertEqual(j.reverse_mine(rows,anchors),[])
-if __name__=="__main__": unittest.main()
+ def test_no_lookahead_in_detector(self):
+  rows=j.build_state_series([])
+  before=j.detect(rows)
+  changed=[dict(r) for r in rows]
+  changed[-1]["event_density"]=99
+  after=j.detect(changed)
+  self.assertEqual(before[:-1],after[:-1])
+
+if __name__=="__main__":unittest.main()
