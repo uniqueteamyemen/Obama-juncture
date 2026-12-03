@@ -212,7 +212,7 @@ def train_precursor_rule(rows,anchors):
         return {"status":"no_trainable_feature_contrast","weights":{},"centers":centers,"threshold":None,
                 "positive_samples":len(pos_idx),"negative_samples":len(neg_idx),"cutoff_quarter":rows[cutoff]["quarter"]}
     weights={f:v/total for f,v in effects.items()}
-    model={"status":"trained","weights":weights,"centers":centers,"threshold":None,
+    model={"status":"trained","weights":weights,"centers":centers,"threshold":None,"training_contrast":"positive_precursor_q75_vs_negative_control_median",
            "positive_samples":len(pos_idx),"negative_samples":len(neg_idx),
            "cutoff_quarter":rows[cutoff]["quarter"],"training_anchors":[a["anchor_id"] for a in train],
            "positive_quarters":[rows[i]["quarter"] for i in pos_idx]}
