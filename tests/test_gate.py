@@ -258,8 +258,8 @@ class GateTests(unittest.TestCase):
             "SRC-010": "https://obamawhitehouse.archives.gov/the-press-office/remarks-president-upon-signing-lilly-ledbetter-bill",
             "SRC-011": "https://www.govinfo.gov/content/pkg/PLAW-111publ148/html/PLAW-111publ148.htm",
             "SRC-012": "https://obamawhitehouse.archives.gov/realitycheck/the-press-office/2011/05/02/remarks-president-osama-bin-laden",
-            "SRC-013": "https://obamawhitehouse.archives.gov/the-press-office/remarks-president-and-vice-president-signing-health-insurance-reform-bill/",
-            "SRC-014": "https://obamawhitehouse.archives.gov/photos-and-video/video/president-obama-signs-health-reform-law/",
+            "SRC-013": "https://obamawhitehouse.archives.gov/photos-and-video/video/president-obama-signs-health-reform-law",
+            "SRC-014": "https://obamawhitehouse.archives.gov/the-press-office/remarks-president-and-vice-president-signing-health-insurance-reform-bill/",
         }
         actual = {row["source_id"]: row["url"] for row in rows}
         for source_id, url in expected.items():
@@ -274,7 +274,7 @@ class GateTests(unittest.TestCase):
             registry,
         )
         self.assertIn(
-            gate.normalize_url("https://obamawhitehouse.archives.gov/the-press-office/remarks-president-and-vice-president-signing-health-insurance-reform-bill/"),
+            gate.normalize_url("https://obamawhitehouse.archives.gov/photos-and-video/video/president-obama-signs-health-reform-law"),
             registry,
         )
         self.assertEqual(
@@ -284,6 +284,11 @@ class GateTests(unittest.TestCase):
         self.assertEqual(
             gate.normalize_url(by_id["EVT-0004"]["source_url"]),
             gate.normalize_url("https://obamawhitehouse.archives.gov/the-press-office/remarks-president-and-vice-president-signing-health-insurance-reform-bill/"),
+        )
+
+        self.assertEqual(
+            gate.normalize_url(by_id["EVT-0005"]["source_url"]),
+            gate.normalize_url("https://obamawhitehouse.archives.gov/realitycheck/the-press-office/2011/05/02/remarks-president-osama-bin-laden"),
         )
 
 
