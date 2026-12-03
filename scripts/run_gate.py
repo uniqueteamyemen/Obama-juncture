@@ -42,7 +42,9 @@ def read_csv(path):
 def valid_date(v,p):
     v=(v or '').strip()
     try:
-        if p=='day': date.fromisoformat(v); return True
+        if p=='day':
+            if not re.fullmatch(r'\\d{4}-\\d{2}-\\d{2}',v): return False
+            date.fromisoformat(v); return True
         if p=='month': return bool(re.fullmatch(r'\d{4}-(0[1-9]|1[0-2])',v))
         if p=='quarter': return bool(re.fullmatch(r'\d{4}-Q[1-4]',v))
         if p=='year': return bool(re.fullmatch(r'\d{4}',v))
