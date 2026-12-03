@@ -133,6 +133,10 @@ jobs:
             python scripts/run_gate.py --write
           fi
 
+      - name: Fetch point-in-time quantitative series
+        if: success()
+        run: python scripts/fetch_quantitative.py
+
       - name: Run Juncture Detector
         if: success()
         env:
@@ -189,11 +193,11 @@ jobs:
             outputs/gate_report.md \
             outputs/gate_results.csv \
             outputs/labels.json \
-            outputs/artifact_manifest.json \\
-            outputs/juncture_signals.csv \\
-            outputs/juncture_precursors.csv \\
-            outputs/juncture_summary.json \\
-            outputs/juncture_report.md \\
+            outputs/artifact_manifest.json \
+            outputs/juncture_signals.csv \
+            outputs/juncture_precursors.csv \
+            outputs/juncture_summary.json \
+            outputs/juncture_report.md \
             outputs/juncture_artifact_manifest.json; do
             if [ -f "$file" ]; then git add "$file"; fi
           done
