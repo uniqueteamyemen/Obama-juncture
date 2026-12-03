@@ -37,6 +37,11 @@ class GateTests(unittest.TestCase):
     def test_invalid_calendar_date_rejected(self):
         self.assertFalse(g.valid_date('2008-19-44','day'))
 
+    def test_day_precision_requires_canonical_iso_format(self):
+        self.assertFalse(g.valid_date('20081104','day'))
+        self.assertFalse(g.valid_date('2008-1-04','day'))
+        self.assertTrue(g.valid_date('2008-11-04','day'))
+
     def test_numeric_identifier_must_match_exactly(self):
         score,evidence,missing,phrase=g.semantic_match('President signed the Patient Protection and Affordable Care Act, Public Law 111-148 in 2010.','President Barack Obama signed the Patient Protection and Affordable Care Act in 2010.')
         self.assertIn('111-148',missing)
