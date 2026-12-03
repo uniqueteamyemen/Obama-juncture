@@ -103,6 +103,37 @@ jobs:
             python scripts/run_gate.py --write
           fi
 
+      - name: Rehearse isolated write path on PR
+        if: github.event_name == 'pull_request'
+        env:
+          GATE_EVALUATED_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # This executes the production write path only inside the disposable Actions checkout.
+          # The PR workflow never commits or pushes these working-tree CSV changes.
+          python scripts/run_gate.py --write
+          python - <<'PY'
+          import csv, subprocess
+          from pathlib import Path
+          allowed = {
+              "data/timeline.csv": {"gate_status", "gate_notes", "source_archive_url"},
+              "data/investigation_queue.csv": {"status"},
+          }
+          for filename, mutable in allowed.items():
+              before = subprocess.check_output(["git", "show", f"HEAD:{filename}"], text=True)
+              after = Path(filename).read_text(encoding="utf-8-sig")
+              old_rows = list(csv.DictReader(before.splitlines()))
+              new_rows = list(csv.DictReader(after.splitlines()))
+              if len(old_rows) != len(new_rows):
+                  raise SystemExit(f"Write rehearsal changed row count in {filename}")
+              for index, (old, new) in enumerate(zip(old_rows, new_rows), 2):
+                  if set(old) != set(new):
+                      raise SystemExit(f"Write rehearsal changed schema in {filename}")
+                  for key in old:
+                      if key not in mutable and old[key] != new[key]:
+                          raise SystemExit(f"Write rehearsal altered protected field {key} at {filename}:{index}")
+          print("Isolated write-path rehearsal passed: only approved gate fields changed; no repository commit or push.")
+          PY
+
       - name: Publish gate summary
         if: always()
         run: |
