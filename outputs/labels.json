@@ -1,0 +1,14 @@
+{
+  "statuses": {
+    "gate:passed": 4,
+    "gate:flagged": 1
+  },
+  "flags": {
+    "archive snapshot independently screened (overlap=0.818)": 1,
+    "no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors": 1,
+    "archive snapshot independently screened (overlap=0.714)": 1,
+    "archive snapshot independently screened (overlap=1.000)": 1,
+    "archive snapshot independently screened (overlap=0.917)": 1,
+    "source archive snapshot missing or could not be confirmed": 1
+  }
+}
