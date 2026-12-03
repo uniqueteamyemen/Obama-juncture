@@ -1,6 +1,6 @@
 # Evidence Gate Detailed Report
 
-Generated: 2026-12-03 17:56:08 UTC
+Generated: 2026-12-03 18:00:19 UTC
 
 ## EVT-0001 — event — gate:passed
 - Description: Barack Obama delivered the keynote address at the Democratic National Convention in Boston, Massachusetts.
