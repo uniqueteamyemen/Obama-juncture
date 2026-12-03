@@ -14,7 +14,6 @@ SRC-012,Remarks by the President on Osama Bin Laden,https://obamawhitehouse.arch
 SRC-013,President Obama Signs Health Reform Into Law,https://obamawhitehouse.archives.gov/photos-and-video/video/president-obama-signs-health-reform-law,1,primary,EVT-0004; direct_signing_video_and_transcript,accessible_at_review
 SRC-014,Remarks by the President and Vice President at Signing of the Health Insurance Reform Bill,https://obamawhitehouse.archives.gov/the-press-office/remarks-president-and-vice-president-signing-health-insurance-reform-bill/,1,primary,EVT-0004; direct_presidential_signing_transcript,accessible_at_review
 SRC-015,Harvard Crimson contemporaneous report: Obama Named New Law Review President,https://www.thecrimson.com/article/1990/2/6/obama-named-new-law-review-president/,1,archive,EVT-0006,source_page_checked
-SRC-016,Smithsonian Libraries and Archives catalog: Dreams from My Father,https://www.si.edu/object/dreams-my-father-story-race-and-inheritance-barack-obama:siris_sil_739832,1,archive,EVT-0007,source_page_checked
 SRC-017,"1996 Illinois Senate election, District 13",https://electionsarchive.com/us/il/1996-11-05-general/state-senate-13,1,archive,EVT-0008,source_page_checked
 SRC-018,"1998 Illinois Senate election, District 13",https://electionsarchive.com/us/il/1998-11-03-general/state-senate-13,1,archive,QOBS-002,source_page_checked
 SRC-019,2000 U.S. House Democratic primary in Illinois's 1st congressional district,https://electionsarchive.com/us/il/2000-03-21-primary/house-1-democratic,1,archive,QOBS-003,source_page_checked
@@ -32,12 +31,12 @@ SRC-034,Remarks on Adoption of the Paris Agreement,https://www.presidency.ucsb.e
 SRC-035,Remarks to United States Embassy Personnel and Their Families in Havana,https://www.presidency.ucsb.edu/documents/remarks-united-states-embassy-personnel-and-their-families-havana-cuba,1,archive,EVT-0026,source_page_checked
 SRC-036,The President Announces Chief Judge Merrick Garland as His Supreme Court Nominee,https://obamawhitehouse.archives.gov/node/352586,1,primary,EVT-0027,source_page_checked
 SRC-037,"Farewell Address to the Nation From Chicago, Illinois",https://www.presidency.ucsb.edu/documents/farewell-address-the-nation-from-chicago-illinois,1,archive,EVT-0028,source_page_checked
-SRC-038,Barack Obama Presidential Library Timeline,https://www.obamalibrary.gov/timeline,1,archive,EVT-0029,source_page_checked
+SRC-038,National Archives — A Census of Presidents,https://www.archives.gov/research/census/presidents,1,primary,EVT-0029,source_page_checked
 SRC-039,A Promised Land — Penguin Random House publication record,https://www.penguinrandomhouse.com/books/562882/a-promised-land-by-barack-obama/9781524763183/,1,archive,EVT-0030,source_page_checked
 SRC-040,Obama Presidential Center Grand Opening Ceremony,https://www.obama.org/visit/grand-opening/livestream,1,primary,EVT-0031,source_page_checked
 SRC-041,2004 U.S. Senate Results — Federal Elections 2004,https://www.fec.gov/resources/cms-content/documents/federalelections2004.pdf,1,primary,QOBS-004,source_page_checked
 SRC-042,2012 Presidential Popular Vote Summary,https://www.fec.gov/resources/cms-content/documents/2012pres.pdf,1,primary,QOBS-006,source_page_checked
-SRC-046,Illinois State Board of Elections — 2004 General Primary vote totals,https://www.elections.il.gov/ElectionOperations/ElectionVoteTotals.aspx?ID=oYoa3FYF460%3D&OfficeType=LpWf6lpbWOfBN3kEuxRi3A%3D%3D,1,primary,EVT-0035,source_page_checked
+SRC-046,2004 Illinois Democratic U.S. Senate primary results,https://electionsarchive.com/us/il/2004-03-16-primary/senate-democratic,1,archive,EVT-0035,source_page_checked
 SRC-047,S.2259 — Congressional Ethics Enforcement Commission Act of 2006,https://www.govinfo.gov/app/details/BILLS-109s2259is,1,primary,EVT-0036,source_page_checked
 SRC-048,S.2261 — Transparency and Integrity in Earmarks Act of 2006,https://www.govinfo.gov/app/details/BILLS-109s2261is,1,primary,EVT-0037,source_page_checked
 SRC-049,"U.S. Senate Roll Call Vote 74, March 16, 2006",https://www.senate.gov/legislative/LIS/roll_call_votes/vote1092/vote_109_2_00074.htm?congress=109&session=2&vote=00074,1,primary,EVT-0038,source_page_checked
@@ -46,4 +45,3 @@ SRC-051,"U.S. Senate Roll Call Vote 262, September 29, 2006",https://www.senate.
 SRC-053,"U.S. Senate Roll Call Vote 264, November 14, 2006",https://www.senate.gov/legislative/LIS/roll_call_votes/vote1092/vote_109_2_00264.htm,1,primary,EVT-0042,source_page_checked
 SRC-054,Federal Register API — Barack Obama Presidential Documents by publication date,https://www.federalregister.gov/api/v1/documents.json,1,primary,data/quantitative_observations.csv; 1994-Q1–2026-Q3,source_page_checked
 SRC-055,The Audacity of Hope — Penguin Random House Higher Education publisher record,https://penguinrandomhousehighereducation.com/book/?isbn=9780307237699,1,archive,EVT-0041,source_page_checked
-SRC-057,S. Ann Dunham papers — Smithsonian Collections Search Center,https://collections.si.edu/search/results.htm?q=%2B%22Mothers+of+presidents+%22%2B%22+United+States%22,1,archive,EVT-0044,source_page_checked

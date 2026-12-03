@@ -279,10 +279,11 @@ def find_or_create_archive(url: str) -> str:
     """Return a confirmed Wayback snapshot; never treat an unconfirmed save request as success."""
     cdx = "https://web.archive.org/cdx/search/cdx?url=" + quote(url, safe="") + "&output=json&filter=statuscode:200&fl=timestamp,original&collapse=digest"
     try:
+        time.sleep(1.5)
         request = Request(cdx, headers={"User-Agent": "obama-juncture-evidence-gate/3.1"})
         rows = json.loads(urlopen(request, timeout=15).read().decode("utf-8"))
         if len(rows) > 1:
-            stamp, original = rows[1][0], rows[1][1]
+            stamp, original = rows[-1][0], rows[-1][1]
             return "https://web.archive.org/web/" + stamp + "/" + original
     except Exception:
         pass
