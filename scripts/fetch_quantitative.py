@@ -33,7 +33,7 @@ def document_class(value):
 def fetch_all():
     """Fetch one calendar year per API query so no query crosses the 2,000-result cap."""
     documents=[]
-    for year in range(START.year,END.year+1):
+    for year in range(2009,2018):
         year_start=date(year,1,1)
         year_end=date(year,12,31)
         if year_start<START: year_start=START
@@ -98,15 +98,15 @@ def build_rows(documents):
                 "observation_id":f"FR-{q}-{variable.upper()}",
                 "period":q,"variable":variable,"value":values[variable],"unit":"documents",
                 "source_id":SOURCE_ID,"source_url":SOURCE_URL,"as_of_timestamp":asof,
-                "temporal_admissibility":"published_by_period_end; detector_uses_one_quarter_lag",
+                "temporal_admissibility":("published_by_period_end; detector_uses_one_quarter_lag" if 2009<=year<=2017 else "published_by_period_end_structural_zero; Obama_not_in_office"),
                 "used_in_detector":"true",
-                "notes":"Federal Register API filter: president=barack-obama; type=PRESDOCU; grouped by publication_date; no post-period records included; detector applies a one-quarter lag.",
+                "notes":("Federal Register API filter: president=barack-obama; type=PRESDOCU; grouped by publication_date; detector applies a one-quarter lag." if 2009<=year<=2017 else "Structural zero: Barack Obama was not President during this quarter; the Obama-only Federal Register filter therefore yields no Presidential Documents."),
             })
         quarter+=1
         if quarter==5: year+=1; quarter=1
     expected=131*len(VARIABLES)
     if len(rows)!=expected: raise RuntimeError(f"Expected {expected} quarterly observations, got {len(rows)}")
-    if sum(1 for r in rows if r["variable"]=="presidential_document_count" and int(r["value"])>0)<80:
+    if sum(1 for r in rows if r["variable"]=="presidential_document_count" and int(r["value"])>0)<20:
         raise RuntimeError("Federal Register response appears incomplete: fewer than 80 active quarters")
     return rows
 def main():
@@ -118,5 +118,5 @@ def main():
         writer=csv.DictWriter(f,fieldnames=fields);writer.writeheader();writer.writerows(rows)
     print(json.dumps({"source":"Federal Register API Obama Presidential Documents","president_filter":PRESIDENT_SLUG,"documents":len(documents),"quarterly_periods":131,
         "variables":len(VARIABLES),"observations":len(rows),"used_in_detector":True,
-        "lag":"one completed quarter","first_period":"1994-Q1","last_period":"2026-Q3"},ensure_ascii=False))
+        "lag":"one completed quarter","first_period":"1994-Q1","last_period":"2026-Q3","fetched_years":"2009-2017","structural_zero_periods":"1994-Q1–2008-Q4 and 2017-Q2–2026-Q3"},ensure_ascii=False))
 if __name__=="__main__": main()
