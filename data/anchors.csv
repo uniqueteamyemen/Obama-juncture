@@ -1,0 +1,10 @@
+anchor_id,quarter,anchor_type,event_id,anchor_label
+ANC-TRAIN-1996,1996-Q4,train_precutoff,EVT-0008,Illinois State Senate election
+ANC-TRAIN-2004,2004-Q3,train_precutoff,EVT-0001,National political emergence
+ANC-TRAIN-2007,2007-Q1,train_precutoff,EVT-0011,Presidential campaign announcement
+ANC-COLD-2008,2008-Q4,cold_test,EVT-0002,Presidential election
+ANC-COLD-2009,2009-Q1,cold_test,EVT-0013,Presidential inauguration
+ANC-COLD-2011,2011-Q2,cold_test,EVT-0005,Bin Laden announcement
+ANC-COLD-2015,2015-Q3,cold_test,EVT-0024,Iran nuclear agreement announcement
+ANC-COLD-2017,2017-Q1,cold_test,EVT-0028,Farewell address and transition
+ANC-COLD-2026,2026-Q2,cold_test,EVT-0031,Obama Presidential Center opening
