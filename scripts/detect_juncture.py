@@ -25,6 +25,12 @@ def quantile(values,q):
     xs=sorted(float(v) for v in values); p=(len(xs)-1)*q; lo=math.floor(p); hi=math.ceil(p)
     return xs[lo] if lo==hi else xs[lo]*(hi-p)+xs[hi]*(p-lo)
 def med(values): return statistics.median(values) if values else 0.0
+def trimmed_mean(values, proportion=0.10):
+    ordered=sorted(float(v) for v in values if v is not None and math.isfinite(float(v)))
+    if not ordered: return 0.0
+    cut=int(len(ordered)*proportion)
+    retained=ordered[cut:len(ordered)-cut] if cut and len(ordered)-2*cut>0 else ordered
+    return sum(retained)/len(retained)
 def quarter_index(key):
     year=int(key[:4]); quarter=int(key[-1])
     return year*4+(quarter-1)
@@ -197,9 +203,9 @@ def train_precursor_rule(rows,anchors):
         if len(pos)<4 or len(neg)<8: continue
         scale=robust_scale(pos+neg,feature)
         if scale is None or scale<=0: continue
-        pm=med(pos); nm=med(neg); effect=(pm-nm)/scale
+        pm=trimmed_mean(pos); nm=trimmed_mean(neg); effect=(pm-nm)/scale
         if abs(effect)<0.10: continue
-        centers[feature]={"negative_median":nm,"scale":scale,"direction":1 if effect>0 else -1}
+        centers[feature]={"negative_median":med(neg),"scale":scale,"direction":1 if effect>0 else -1,"training_effect":round(effect,6)}
         effects[feature]=abs(effect)
     total=sum(effects.values())
     if total<=0:
