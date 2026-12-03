@@ -37,6 +37,10 @@ class GateTests(unittest.TestCase):
     def test_invalid_calendar_date_rejected(self):
         self.assertFalse(g.valid_date('2008-19-44','day'))
 
+    def test_numeric_identifier_must_match_exactly(self):
+        score,evidence,missing=g.semantic_match('President signed Public Law 111-148 in 2010.','President signed a public law in 2010.')
+        self.assertIn('111-148',missing)
+
     def test_claim_has_no_event_date_requirement(self):
         row={'claim_id':'C-1','claim_statement':'A claim about the policy record',
              'source_url':'https://www.archives.gov/electoral-college/2008','source_type':'primary',
