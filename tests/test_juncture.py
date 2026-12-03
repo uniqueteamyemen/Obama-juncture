@@ -24,6 +24,18 @@ class JunctureTests(unittest.TestCase):
   self.assertGreater(score,0)
   self.assertLess(score,2.0)
   self.assertAlmostEqual(j.robust_scale([0.0]*20,"event_density"),1/13/1.4826)
+ def test_quantitative_features_are_lagged_exactly_one_quarter(self):
+  q=[]
+  for period,total in [("2000-Q1",11),("2000-Q2",22)]:
+   q.append({"period":period,"variable":"presidential_document_count","value":str(total),
+    "used_in_detector":"true","temporal_admissibility":"published_by_period_end; detector_uses_one_quarter_lag"})
+  rows=j.build_state_series([],q)
+  q2=next(r for r in rows if r["quarter"]=="2000-Q2")
+  q3=next(r for r in rows if r["quarter"]=="2000-Q3")
+  self.assertEqual(q2["quantitative_source_period"],"2000-Q1")
+  self.assertEqual(q2["dependent_variable"],11)
+  self.assertEqual(q3["quantitative_source_period"],"2000-Q2")
+  self.assertEqual(q3["dependent_variable"],22)
  def test_training_windows_have_real_nonzero_events(self):
   timeline=j.read_csv(ROOT/"data"/"timeline.csv")
   anchors=j.read_csv(ROOT/"data"/"anchors.csv")
@@ -44,6 +56,8 @@ class JunctureTests(unittest.TestCase):
   cold=[x for x in out if x["anchor_type"]=="cold_test"]
   self.assertTrue(cold)
   self.assertTrue(all(x["training_rule_status"]=="trained" for x in cold))
+  train_rows=[x for x in out if x["anchor_type"]=="train_precutoff"]
+  self.assertGreater(max(float(x["learned_rule_score"]) for x in train_rows),0.0)
  def test_zero_signal_resets_detectors_and_is_not_a_cold_test_hit(self):
   rows=j.build_state_series([])
   for r in rows:
@@ -67,6 +81,8 @@ class JunctureTests(unittest.TestCase):
   self.assertEqual(zero["page_hinkley"],0)
   self.assertEqual(zero["cusum"],0)
   self.assertEqual(zero["learned_rule_hit"],0)
+  self.assertTrue(all(s["classification"]=="normal" for s in signals
+   if int(s["event_count"])==0 and int(s["signal_active"])==0))
   anchor=[{"anchor_id":"z","anchor_type":"cold_test","quarter":rows[10]["quarter"]}]
   metrics=j.cold_test_metrics(rows,signals,anchor,model)
   self.assertEqual(metrics["detected"],0)
