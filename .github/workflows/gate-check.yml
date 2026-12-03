@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths: ["data/**", "reference/source_registry.csv", "scripts/**", "tests/**", ".github/ISSUE_TEMPLATE/**", ".github/workflows/gate-check.yml"]
   pull_request:
-    paths: ["data/**", "reference/source_registry.csv", "scripts/**", "tests/**", ".github/workflows/gate-check.yml"]
+    paths: ["data/**", "reference/source_registry.csv", "scripts/**", "tests/**", ".github/ISSUE_TEMPLATE/**", ".github/workflows/gate-check.yml"]
   issues:
     types: [opened, edited]
   workflow_dispatch:
@@ -34,7 +34,7 @@ jobs:
           labels={x.get('name','').lower() for x in json.loads(os.environ.get('ISSUE_LABELS','[]'))}
           is_claim='claim' in labels or '[claim]' in body[:100].lower()
           def field(name):
-              pattern=r'^###\\s*'+re.escape(name)+r'\\s*\\n(.*?)(?=^###\\s|\\Z)'
+              pattern=r'^###\s*'+re.escape(name)+r'\s*\\n(.*?)(?=^###\s|\Z)'
               m=re.search(pattern,body,re.M|re.S|re.I)
               value=m.group(1).strip() if m else ''
               return '' if value.lower() in {'_no response_','no response','n/a'} else value
@@ -46,7 +46,7 @@ jobs:
           current=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/issues/{number}/labels']))
           for item in current:
               name=item['name']
-              if (name.startswith('gate:') or re.match(r'^F\\d',name)) and name!=desired:
+              if (name.startswith('gate:') or re.match(r'^F\d',name)) and name!=desired:
                   subprocess.run(['gh','api','-X','DELETE',f'repos/{repo}/issues/{number}/labels/{name}'],check=False)
           subprocess.run(['gh','label','create',desired,'--color','d4a72c','--force','--repo',repo],check=True)
           subprocess.run(['gh','issue','edit',number,'--add-label',desired,'--repo',repo],check=True)
