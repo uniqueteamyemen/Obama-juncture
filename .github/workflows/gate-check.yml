@@ -133,8 +133,8 @@ jobs:
             python scripts/run_gate.py "${ARGS[@]}"
           else
             # Verify the explicit dry-run contract, then rehearse the isolated write path.
-            python scripts/run_gate.py --dry-run
             python scripts/run_gate.py --write
+            python scripts/run_gate.py --dry-run
           fi
 
       - name: Run Juncture Detector
