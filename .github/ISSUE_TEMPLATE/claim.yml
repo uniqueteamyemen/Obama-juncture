@@ -18,6 +18,13 @@ body:
     validations:
       required: true
   - type: input
+    id: claimed_by
+    attributes:
+      label: Claimed By
+      description: Person or organization making the claim, if known.
+    validations:
+      required: false
+  - type: input
     id: source_url
     attributes:
       label: Source URL
@@ -28,7 +35,7 @@ body:
     id: source_type
     attributes:
       label: Source Type
-      options: [primary, archive, secondary, biography, institutional_secondary]
+      options: [primary, secondary, biography, institutional_secondary]
     validations:
       required: true
   - type: input
