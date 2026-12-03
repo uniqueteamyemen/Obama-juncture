@@ -107,6 +107,10 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Fetch point-in-time quantitative series
+        if: success()
+        run: python scripts/fetch_quantitative.py
+
       - name: Run gate unit tests
         run: python -m unittest discover -s tests -v
 
@@ -132,10 +136,6 @@ jobs:
             python scripts/run_gate.py --dry-run
             python scripts/run_gate.py --write
           fi
-
-      - name: Fetch point-in-time quantitative series
-        if: success()
-        run: python scripts/fetch_quantitative.py
 
       - name: Run Juncture Detector
         if: success()
@@ -237,5 +237,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: evidence-gate-outputs
-          path: outputs/
+          path: |
+            outputs/
+            data/quantitative_observations.csv
+            data/domain_state_series.csv
           if-no-files-found: warn
