@@ -1,1 +1,1 @@
-claim_id,claim_statement,claimed_by,source_url,source_type,lawsuit_absent,absence_reason,confidence_level,falsifier,status
+claim_id,claim_statement,claimed_by,source_url,source_type,lawsuit_absent,absence_reason,confidence_level,falsifier,dependent_variable,time_window,counterfactual_hook,expected_outcome_if_supported,expected_outcome_if_refuted,status

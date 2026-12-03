@@ -1,0 +1,252 @@
+import importlib.util
+import json
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+spec = importlib.util.spec_from_file_location(
+    "gate", Path(__file__).parents[1] / "scripts" / "run_gate.py"
+)
+gate = importlib.util.module_from_spec(spec)
+sys.modules["gate"] = gate
+spec.loader.exec_module(gate)
+
+
+class GateTests(unittest.TestCase):
+    def event(self):
+        return {
+            "event_id": "T-1",
+            "date": "2008-11-04",
+            "date_precision": "day",
+            "event_description": "Voters elected Barack Obama as President in the 2008 general election.",
+            "category": "Political",
+            "sub_category": "Election",
+            "decision_type": "formative",
+            "decision_actor": "Voters",
+            "impact_scope": "national",
+            "source_url": "https://www.archives.gov/electoral-college/2008",
+            "source_type": "primary",
+            "source_archive_url": "https://web.archive.org/web/20200101000000/https://www.archives.gov/electoral-college/2008",
+            "included_reason": "National Archives electoral record documents the 2008 result.",
+            "interpretation": "",
+            "gate_notes": "Human-authored historical review context.",
+        }
+
+    def primary_registry(self, url=None):
+        url = url or self.event()["source_url"]
+        return {
+            gate.normalize_url(url): {
+                "source_level": "1",
+                "source_type": "primary",
+            }
+        }
+
+    def fetch_side_effect(self, row, body, live_status="accessible", archive_status="accessible",
+                          live_final=None, archive_body=None):
+        def fake(url, *args, **kwargs):
+            if url == row.get("source_archive_url"):
+                return archive_status, archive_body if archive_body is not None else body, (
+                    "archive fixture failure" if archive_status != "accessible" else ""
+                ), url
+            return live_status, body, ("live fixture failure" if live_status != "accessible" else ""), (
+                live_final or url
+            )
+        return fake
+
+    def test_offline_never_passes(self):
+        row = self.event()
+        result = gate.inspect_event(row, self.primary_registry(), True)
+        self.assertEqual(result.status, "gate:flagged")
+        self.assertEqual(result.access, "not_checked")
+
+    def test_semantic_mismatch_flagged(self):
+        row = self.event()
+        body = "Indian Health Care Improvement Act reauthorization statement."
+        with patch.object(gate, "fetch_source", side_effect=self.fetch_side_effect(row, body)):
+            result = gate.inspect_event(row, self.primary_registry())
+        self.assertNotEqual(result.status, "gate:passed")
+        self.assertTrue(any("F7:source_text_overlap" in item for item in result.blockers))
+
+    def test_supported_live_and_archive_sources_can_pass(self):
+        row = self.event()
+        body = "Voters elected Barack Obama as President in the 2008 general election. 2008 Electoral College results."
+        with patch.object(gate, "fetch_source", side_effect=self.fetch_side_effect(row, body)):
+            result = gate.inspect_event(row, self.primary_registry())
+        self.assertEqual(result.status, "gate:passed")
+        self.assertTrue(any("archive snapshot independently screened" in item for item in result.warnings))
+
+    def test_invalid_calendar_date_rejected(self):
+        self.assertFalse(gate.valid_date("2008-19-44", "day"))
+
+    def test_day_precision_requires_canonical_iso_format(self):
+        self.assertFalse(gate.valid_date("20081104", "day"))
+        self.assertFalse(gate.valid_date("2008-1-04", "day"))
+        self.assertTrue(gate.valid_date("2008-11-04", "day"))
+
+    def test_numeric_identifier_is_reported_exactly(self):
+        score, evidence = gate.semantic_match(
+            "President signed the Patient Protection and Affordable Care Act, Public Law 111-148 in 2010.",
+            "President Barack Obama signed the Patient Protection and Affordable Care Act in 2010.",
+        )
+        self.assertIn("111-148", evidence["missing_numeric_anchors"])
+        self.assertTrue(evidence["phrase_match"])
+        self.assertGreater(score, 0)
+
+    def test_claim_has_no_event_date_requirement(self):
+        row = {
+            "claim_id": "C-1",
+            "claim_statement": "A claim about the policy record",
+            "source_url": "https://www.archives.gov/electoral-college/2008",
+            "source_type": "primary",
+            "falsifier": "Evidence that disproves this claim",
+        }
+        body = "A claim about the policy record. The policy record is documented."
+        with patch.object(gate, "fetch_source", return_value=("accessible", body, "", row["source_url"])):
+            result = gate.inspect_claim(row, self.primary_registry(row["source_url"]))
+        self.assertNotIn("D:invalid_date_or_precision", result.issues)
+        self.assertTrue(any("analytical enrichment missing (advisory)" in item for item in result.warnings))
+
+    def test_advisory_claim_fields_do_not_block_otherwise_valid_claim(self):
+        row = {
+            "claim_id": "C-2",
+            "claim_statement": "The policy record contains a documented federal policy decision.",
+            "source_url": "https://www.archives.gov/electoral-college/2008",
+            "source_type": "primary",
+            "falsifier": "A primary record contradicting this policy decision.",
+        }
+        body = "The policy record contains a documented federal policy decision in the official record."
+        with patch.object(gate, "fetch_source", return_value=("accessible", body, "", row["source_url"])):
+            result = gate.inspect_claim(row, self.primary_registry(row["source_url"]))
+        self.assertEqual(result.status, "gate:passed")
+        self.assertTrue(result.warnings)
+        self.assertFalse(result.blockers)
+
+    def test_source_type_registry_mismatch_flagged(self):
+        row = self.event()
+        row["source_type"] = "secondary"
+        body = "Voters elected Barack Obama as President in the 2008 general election."
+        with patch.object(gate, "fetch_source", side_effect=self.fetch_side_effect(row, body)):
+            result = gate.inspect_event(row, self.primary_registry())
+        self.assertNotEqual(result.status, "gate:passed")
+        self.assertTrue(any("source_type does not match" in item for item in result.issues))
+
+    def test_secondary_registry_source_cannot_pass_as_primary_evidence(self):
+        row = self.event()
+        row["source_type"] = "institutional_secondary"
+        registry = {
+            gate.normalize_url(row["source_url"]): {
+                "source_level": "1",
+                "source_type": "institutional_secondary",
+            }
+        }
+        body = "Voters elected Barack Obama as President in the 2008 general election."
+        with patch.object(gate, "fetch_source", side_effect=self.fetch_side_effect(row, body)):
+            result = gate.inspect_event(row, registry)
+        self.assertEqual(result.status, "gate:flagged")
+        self.assertTrue(any("F2:secondary_source" in item for item in result.blockers))
+
+    def test_unrelated_redirect_host_blocks_pass(self):
+        row = self.event()
+        body = "Voters elected Barack Obama as President in the 2008 general election."
+        with patch.object(
+            gate, "fetch_source",
+            side_effect=self.fetch_side_effect(row, body, live_final="https://unrelated-example.net/evidence"),
+        ):
+            result = gate.inspect_event(row, self.primary_registry())
+        self.assertEqual(result.status, "gate:flagged")
+        self.assertTrue(any("redirect changed to an unrelated host" in item for item in result.blockers))
+
+    def test_registry_url_normalization_is_narrow(self):
+        self.assertEqual(
+            gate.normalize_url("https://www.archives.gov/electoral-college/2008/#results"),
+            "https://www.archives.gov/electoral-college/2008",
+        )
+        self.assertNotEqual(
+            gate.normalize_url("https://www.archives.gov/electoral-college/2008?source=a"),
+            gate.normalize_url("https://www.archives.gov/electoral-college/2008?source=b"),
+        )
+
+    def test_html_extractor_omits_script_and_head_content(self):
+        parser = gate.TextExtractor()
+        parser.feed("<html><head>hidden title</head><body>Visible evidence<script>fake evidence</script></body></html>")
+        extracted = " ".join(parser.parts)
+        self.assertIn("Visible evidence", extracted)
+        self.assertNotIn("hidden title", extracted)
+        self.assertNotIn("fake evidence", extracted)
+
+    def test_unreadable_source_is_quarantined(self):
+        row = self.event()
+        with patch.object(
+            gate, "fetch_source",
+            side_effect=self.fetch_side_effect(row, "", live_status="unreadable", archive_status="unreadable"),
+        ):
+            result = gate.inspect_event(row, self.primary_registry())
+        self.assertEqual(result.status, "gate:quarantined")
+
+    def test_archive_url_must_point_to_the_same_source(self):
+        row = self.event()
+        self.assertTrue(gate.archive_snapshot_matches(row["source_url"], row["source_archive_url"]))
+        self.assertFalse(gate.archive_snapshot_matches(
+            row["source_url"],
+            "https://web.archive.org/web/20200101000000/https://example.org/different-source",
+        ))
+
+    def test_missing_archive_blocks_event_pass(self):
+        row = self.event()
+        row["source_archive_url"] = ""
+        body = "Voters elected Barack Obama as President in the 2008 general election."
+        with patch.object(gate, "fetch_source", return_value=("accessible", body, "", row["source_url"])):
+            result = gate.inspect_event(row, self.primary_registry())
+        self.assertEqual(result.status, "gate:flagged")
+        self.assertTrue(any("archive snapshot missing" in item for item in result.blockers))
+
+    def test_csv_overflow_columns_are_rejected(self):
+        row = self.event()
+        row[None] = ["unexpected-extra-column"]
+        body = "Voters elected Barack Obama as President in the 2008 general election."
+        with patch.object(gate, "fetch_source", side_effect=self.fetch_side_effect(row, body)):
+            result = gate.inspect_event(row, self.primary_registry())
+        self.assertTrue(any("CSV row has extra columns" in item for item in result.issues))
+        self.assertNotEqual(result.status, "gate:passed")
+
+    def test_artifact_manifest_uses_evaluated_commit_and_hashes_outputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output_dir = Path(tmp)
+            with patch.object(gate, "OUT", output_dir), patch.dict(
+                os.environ,
+                {"GITHUB_RUN_ID": "test-run", "GATE_EVALUATED_SHA": "evaluated-head-sha"},
+            ):
+                gate.write_outputs([])
+            manifest = json.loads((output_dir / "artifact_manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["run_id"], "test-run")
+            self.assertEqual(manifest["commit_sha"], "evaluated-head-sha")
+            for name, digest in manifest["files"].items():
+                self.assertEqual(digest, gate._sha256(output_dir / name))
+
+    def test_persist_preserves_human_notes_and_replaces_prior_gate_note(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = Path(tmp)
+            (data_dir / "timeline.csv").write_text(
+                "event_id,gate_status,gate_notes,source_archive_url\n"
+                "T-1,passed,Human context | [Gate] old machine note,\n",
+                encoding="utf-8",
+            )
+            (data_dir / "investigation_queue.csv").write_text("claim_id,status\n", encoding="utf-8")
+            finding = gate.Finding(
+                "T-1", "event", "gate:flagged",
+                issues=["new source issue"], description="event", url="https://example.gov",
+                access="accessible", archive_url="https://web.archive.org/web/20200101000000/https://example.gov",
+            )
+            with patch.object(gate, "DATA", data_dir):
+                gate.persist([finding])
+            content = (data_dir / "timeline.csv").read_text(encoding="utf-8")
+            self.assertIn("Human context", content)
+            self.assertIn("[Gate] new source issue", content)
+            self.assertNotIn("old machine note", content)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
