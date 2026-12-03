@@ -55,7 +55,7 @@ def fetch_all():
                 payload=json.loads(response.read().decode("utf-8"))
             results=payload.get("results")
             if not isinstance(results,list):
-                raise RuntimeError(f"Federal Register API response lacks results for {year}")
+                raise RuntimeError(f"Federal Register API response lacks results for {year}; keys={sorted(payload)}; errors={payload.get('errors')}; message={payload.get('message')}")
             documents.extend(results)
             pages=int(payload.get("total_pages",page))
             if pages>2:
