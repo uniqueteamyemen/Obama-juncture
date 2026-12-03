@@ -18,7 +18,7 @@ from datetime import date
 from functools import lru_cache
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urlparse, urlunparse
+from urllib.parse import quote, unquote, urlparse, urlunparse
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -61,6 +61,7 @@ class Finding:
     match_score: float | None = None
     evidence: str = ""
     final_url: str = ""
+    archive_url: str = ""
 
 
 class TextExtractor(HTMLParser):
@@ -260,7 +261,41 @@ def semantic_match(description: str, source_text: str):
     return round(score, 3), evidence
 
 
-def evaluate_source(row, description, registry, offline=False):
+def archive_snapshot_matches(source_url: str, archive_url: str) -> bool:
+    parsed = urlparse(archive_url or "")
+    if parsed.hostname not in {"web.archive.org", "www.web.archive.org"}:
+        return False
+    match = re.match(r"^/web/(\d{8,14})(?:id_)?/(https?://.+)$", parsed.path)
+    return bool(match and normalize_url(unquote(match.group(2))) == normalize_url(source_url))
+
+
+def find_or_create_archive(url: str) -> str:
+    """Return a confirmed Wayback snapshot; never treat an unconfirmed save request as success."""
+    cdx = "https://web.archive.org/cdx/search/cdx?url=" + quote(url, safe="") + "&output=json&filter=statuscode:200&fl=timestamp,original&collapse=digest"
+    try:
+        request = Request(cdx, headers={"User-Agent": "obama-juncture-evidence-gate/3.1"})
+        rows = json.loads(urlopen(request, timeout=15).read().decode("utf-8"))
+        if len(rows) > 1:
+            stamp, original = rows[1][0], rows[1][1]
+            return "https://web.archive.org/web/" + stamp + "/" + original
+    except Exception:
+        pass
+    try:
+        request = Request("https://web.archive.org/save/" + url, headers={"User-Agent": "obama-juncture-evidence-gate/3.1"})
+        with urlopen(request, timeout=20) as response:
+            final_url = response.geturl()
+            location = response.headers.get("Content-Location", "")
+            if location.startswith("/"):
+                location = "https://web.archive.org" + location
+            for candidate in (final_url, location):
+                if archive_snapshot_matches(url, candidate):
+                    return candidate
+    except Exception:
+        pass
+    return ""
+
+
+def evaluate_source(row, description, registry, offline=False, create_archive=False, require_archive=False):
     url = (row.get("source_url") or "").strip()
     issues: list[str] = []
     warnings: list[str] = []
@@ -283,9 +318,10 @@ def evaluate_source(row, description, registry, offline=False):
     elif trust in {"unverified", "institutional_unregistered"}:
         blockers.append("F2:source_provenance_unverified: " + trust_note)
 
+    archive_url = (row.get("source_archive_url") or "").strip()
     if offline:
         blockers.append("offline mode: URL/content checks skipped; record cannot pass")
-        return {"access": "not_checked", "score": None, "evidence": {}, "final_url": "",
+        return {"access": "not_checked", "score": None, "evidence": {}, "final_url": "", "archive_url": archive_url,
                 "issues": issues, "warnings": warnings, "blockers": blockers}
 
     access, body, detail, final_url = fetch_source(url)
@@ -305,8 +341,30 @@ def evaluate_source(row, description, registry, offline=False):
                         ", ".join(evidence["missing_numeric_anchors"]))
     if not evidence["phrase_match"]:
         warnings.append("no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors")
+
+    if require_archive and not archive_url and create_archive and access == "accessible":
+        archive_url = find_or_create_archive(url)
+    if require_archive:
+        if not archive_url:
+            blockers.append("source archive snapshot missing or could not be confirmed")
+        elif not archive_snapshot_matches(url, archive_url):
+            blockers.append("source_archive_url does not identify a Wayback snapshot of source_url")
+        else:
+            archive_access, archive_body, archive_detail, archive_final = fetch_source(archive_url)
+            if archive_access != "accessible":
+                blockers.append("archive_snapshot_" + archive_access + ": " + archive_detail)
+            elif not same_site_redirect(archive_url, archive_final):
+                blockers.append("archive snapshot redirected away from web.archive.org")
+            else:
+                archive_score, archive_evidence = semantic_match(description, archive_body)
+                if archive_score < 0.65:
+                    blockers.append(f"archive snapshot evidence overlap below threshold: {archive_score:.3f}")
+                if archive_evidence["missing_numeric_anchors"] and not archive_evidence["phrase_match"]:
+                    blockers.append("archive snapshot lacks exact numeric anchors and a named phrase: " +
+                                    ", ".join(archive_evidence["missing_numeric_anchors"]))
+                warnings.append(f"archive snapshot independently screened (overlap={archive_score:.3f})")
     return {"access": access, "score": score, "evidence": evidence, "final_url": final_url,
-            "issues": issues, "warnings": warnings, "blockers": blockers}
+            "archive_url": archive_url, "issues": issues, "warnings": warnings, "blockers": blockers}
 
 
 def _status(issues, blockers, access, offline=False):
@@ -319,12 +377,14 @@ def _status(issues, blockers, access, offline=False):
     return "gate:passed"
 
 
-def inspect_event(row, registry, offline=False):
+def inspect_event(row, registry, offline=False, create_archive=False):
     issues: list[str] = []
     warnings: list[str] = []
     blockers: list[str] = []
     record_id = (row.get("event_id") or "").strip()
     description = (row.get("event_description") or "").strip()
+    if None in row:
+        issues.append("CSV row has extra columns")
     if not record_id:
         issues.append("event_id missing")
     if not description:
@@ -343,14 +403,16 @@ def inspect_event(row, registry, offline=False):
     if len((row.get("included_reason") or "").strip()) < 16:
         blockers.append("F4:weak_included_reason")
 
-    source = evaluate_source(row, description + " " + ((row.get("date") or "")[:4]), registry, offline)
+    source = evaluate_source(row, description + " " + ((row.get("date") or "")[:4]), registry, offline,
+                             create_archive=create_archive, require_archive=True)
     issues.extend(source["issues"])
     warnings.extend(source["warnings"])
     blockers.extend(source["blockers"])
     status = _status(issues, blockers, source["access"], offline)
     evidence = json.dumps(source["evidence"], ensure_ascii=False, sort_keys=True) if source["evidence"] else ""
     return Finding(record_id, "event", status, issues, warnings, blockers, description,
-                   (row.get("source_url") or "").strip(), source["access"], source["score"], evidence, source["final_url"])
+                   (row.get("source_url") or "").strip(), source["access"], source["score"], evidence,
+                   source["final_url"], source.get("archive_url", ""))
 
 
 def inspect_claim(row, registry, offline=False):
@@ -359,6 +421,8 @@ def inspect_claim(row, registry, offline=False):
     blockers: list[str] = []
     record_id = (row.get("claim_id") or "").strip()
     description = (row.get("claim_statement") or "").strip()
+    if None in row:
+        issues.append("CSV row has extra columns")
     if not record_id:
         issues.append("claim_id missing")
     if not description:
@@ -386,7 +450,8 @@ def inspect_claim(row, registry, offline=False):
     status = _status(issues, blockers, source["access"], offline)
     evidence = json.dumps(source["evidence"], ensure_ascii=False, sort_keys=True) if source["evidence"] else ""
     return Finding(record_id, "claim", status, issues, warnings, blockers, description,
-                   (row.get("source_url") or "").strip(), source["access"], source["score"], evidence, source["final_url"])
+                   (row.get("source_url") or "").strip(), source["access"], source["score"], evidence,
+                   source["final_url"], "")
 
 
 def _sha256(path: Path) -> str:
@@ -432,7 +497,8 @@ def write_outputs(results):
         report += [
             "", f"## {result.id or 'MISSING'} — {result.kind} — {result.status}",
             f"- Description: {result.description}", f"- Source: {result.url or 'NOT_FOUND'}",
-            f"- Final URL: {result.final_url or 'NOT_AVAILABLE'}", f"- Source access: {result.access}",
+            f"- Final URL: {result.final_url or 'NOT_AVAILABLE'}", f"- Archive URL: {result.archive_url or 'NOT_AVAILABLE'}",
+            f"- Source access: {result.access}",
             f"- Text overlap: {result.match_score if result.match_score is not None else 'NOT_CHECKED'}",
             f"- Evidence profile: {result.evidence or 'NOT_CHECKED'}",
             f"- Issues: {'; '.join(result.issues) or 'None'}",
@@ -498,7 +564,14 @@ def persist(results):
                 continue
             if kind == "event":
                 row["gate_status"] = result.status.removeprefix("gate:")
-                row["gate_notes"] = "; ".join(result.issues + result.blockers + result.warnings)
+                if result.archive_url:
+                    row["source_archive_url"] = result.archive_url
+                notes = "; ".join(result.issues + result.blockers + result.warnings)
+                existing = (row.get("gate_notes") or "").strip()
+                retained = [part.strip() for part in existing.split(" | ") if part.strip() and not part.strip().startswith("[Gate]")]
+                if notes:
+                    retained.append("[Gate] " + notes)
+                row["gate_notes"] = " | ".join(retained)
             else:
                 row["status"] = result.status.removeprefix("gate:")
         with path.open("w", encoding="utf-8", newline="") as stream:
@@ -522,7 +595,7 @@ def main():
         return 2
 
     registry = registry_map()
-    results = [inspect_event(row, registry, args.offline) for row in events]
+    results = [inspect_event(row, registry, args.offline, create_archive=args.write) for row in events]
     results += [inspect_claim(row, registry, args.offline) for row in claims]
     ids = [result.id for result in results if result.id]
     duplicates = [record_id for record_id, count in Counter(ids).items() if count > 1]
