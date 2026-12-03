@@ -218,7 +218,7 @@ class GateTests(unittest.TestCase):
             output_dir = Path(tmp)
             with patch.object(gate, "OUT", output_dir), patch.dict(
                 os.environ,
-                {"GITHUB_RUN_ID": "test-run", "GATE_EVALUATED_SHA": "evaluated-head-sha"},
+                {"GITHUB_RUN_ID": "test-run", "GATE_EVALUATED_SHA": "evaluated-head-sha", "GITHUB_REPOSITORY": "test-owner/test-repo"},
             ):
                 gate.write_outputs([])
             manifest = json.loads((output_dir / "artifact_manifest.json").read_text(encoding="utf-8"))
@@ -228,7 +228,7 @@ class GateTests(unittest.TestCase):
             )
             self.assertEqual(manifest["run_id"], "test-run")
             self.assertEqual(manifest["commit_sha"], "evaluated-head-sha")
-            self.assertEqual(manifest["repository"], "local")
+            self.assertEqual(manifest["repository"], "test-owner/test-repo")
             self.assertEqual(manifest["replay_command"], gate.REPLAY_COMMAND)
             for name, digest in manifest["files"].items():
                 self.assertEqual(digest, gate._sha256(output_dir / name))
