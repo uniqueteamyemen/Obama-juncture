@@ -363,7 +363,11 @@ def evaluate_source(row, description, registry, offline=False, create_archive=Fa
         elif not archive_snapshot_matches(url, archive_url):
             blockers.append("source_archive_url does not identify a Wayback snapshot of source_url")
         else:
-            archive_access, archive_body, archive_detail, archive_final = fetch_source(archive_url)
+            # Wayback snapshots are substantially slower than live source pages;
+            # use a dedicated bounded retry budget without weakening archive validation.
+            archive_access, archive_body, archive_detail, archive_final = fetch_source(
+                archive_url, timeout=20, retries=4
+            )
             if archive_access != "accessible":
                 blockers.append("archive_snapshot_" + archive_access + ": " + archive_detail)
             elif not same_site_redirect(archive_url, archive_final):
