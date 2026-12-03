@@ -1,16 +1,15 @@
 # Evidence Gate Summary
 
-Generated: 2026-12-03 18:06:48 UTC
-Run ID: 47167917429
-Commit SHA: 74cb173e0f9fc9e78c9b15f56621fd2b639d3bc7
+Generated: 2026-12-03 18:29:17 UTC
+Run ID: 47174191107
+Commit SHA: 7a03ded172c64141fac0d2c442e38cfcb507aa4a
 Records: 5
-Passed: 4/5 (80.0%)
+Passed: 5/5 (100.0%)
 
 ## Status distribution
 | Status | Count |
 |---|---:|
-| gate:flagged | 1 |
-| gate:passed | 4 |
+| gate:passed | 5 |
 
 ## Findings
 | Record | Kind | Status | Issues / blockers / warnings |
@@ -19,7 +18,7 @@ Passed: 4/5 (80.0%)
 | EVT-0002 | event | gate:passed | no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=0.714) |
 | EVT-0003 | event | gate:passed | archive snapshot independently screened (overlap=1.000) |
 | EVT-0004 | event | gate:passed | archive snapshot independently screened (overlap=0.917) |
-| EVT-0005 | event | gate:flagged | archive_snapshot_unavailable: URLError: <urlopen error timed out> |
+| EVT-0005 | event | gate:passed | archive snapshot independently screened (overlap=0.875) |
 
 ## Decision boundary
 - gate:passed means schema/date/wording, registered provenance, source access, redirect checks, and deterministic evidence screening passed.
