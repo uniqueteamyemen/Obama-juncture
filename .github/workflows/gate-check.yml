@@ -93,7 +93,7 @@ jobs:
           PY
 
   evidence-gate:
-    if: github.event_name != 'issues' && github.event.head_commit.message != 'chore(gate): persist evidence review statuses'
+    if: github.event_name != 'issues' && (github.event_name != 'push' || github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -198,7 +198,7 @@ jobs:
             if [ -f "$file" ]; then git add "$file"; fi
           done
           if ! git diff --cached --quiet; then
-            git commit -m "chore(gate): persist evidence review statuses"
+            git commit -m "chore(gate): persist evidence review statuses [skip ci]"
             git push
           fi
 
