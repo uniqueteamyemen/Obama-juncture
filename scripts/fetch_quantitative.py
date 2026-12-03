@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""Fetch point-in-time-safe quarterly counts of Federal Register Presidential Documents."""
+from __future__ import annotations
+import csv, json, time
+from collections import Counter
+from datetime import date
+from pathlib import Path
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+
+ROOT=Path(__file__).resolve().parents[1]
+OUT=ROOT/"data"/"quantitative_observations.csv"
+API="https://www.federalregister.gov/api/v1/documents.json"
+SOURCE_ID="SRC-054"
+SOURCE_URL="https://www.federalregister.gov/developers/documentation/api/v1"
+START=date(1994,1,1)
+END=date(2026,9,30)
+VARIABLES=("presidential_document_count","executive_order_count","proclamation_count","presidential_memorandum_count","other_presidential_document_count")
+
+def quarter_key(value):
+    d=date.fromisoformat(value[:10])
+    return f"{d.year}-Q{(d.month-1)//3+1}"
+def quarter_end(key):
+    year=int(key[:4]); q=int(key[-1]); month=q*3
+    return date(year,month,30 if month in (6,9) else (31 if month in (3,12) else 30))
+def document_class(value):
+    v=(value or "").casefold().replace("_"," ").replace("-"," ")
+    if "executive order" in v: return "executive_order"
+    if "proclamation" in v: return "proclamation"
+    if "memorandum" in v: return "presidential_memorandum"
+    return "other_presidential_document"
+def fetch_all():
+    page=1; pages=None; documents=[]
+    while pages is None or page<=pages:
+        params=[
+            ("conditions[type][]","PRESDOCU"),
+            ("conditions[publication_date][gte]",START.isoformat()),
+            ("conditions[publication_date][lte]",END.isoformat()),
+            ("per_page","1000"),("page",str(page)),("order","oldest"),
+            ("fields[]","document_number"),("fields[]","publication_date"),
+            ("fields[]","presidential_document_type"),("fields[]","title"),
+        ]
+        url=API+"?"+urlencode(params)
+        request=Request(url,headers={"User-Agent":"Obama-Juncture-Research/1.0 (reproducible historical series)","Accept":"application/json"})
+        with urlopen(request,timeout=60) as response:
+            payload=json.loads(response.read().decode("utf-8"))
+        results=payload.get("results")
+        if not isinstance(results,list): raise RuntimeError("Federal Register API response lacks a results list")
+        documents.extend(results)
+        pages=int(payload.get("total_pages",page))
+        if not results: break
+        page+=1
+        if page<=pages: time.sleep(0.15)
+    return documents
+def build_rows(documents):
+    counts=Counter()
+    seen=set()
+    for doc in documents:
+        published=doc.get("publication_date")
+        if not published: raise RuntimeError("Presidential document missing publication_date")
+        d=date.fromisoformat(published[:10])
+        if not START<=d<=END: continue
+        number=doc.get("document_number")
+        if number and number in seen: continue
+        if number: seen.add(number)
+        q=quarter_key(published)
+        counts[(q,"presidential_document_count")]+=1
+        counts[(q,document_class(doc.get("presidential_document_type")))]+=1
+    rows=[]
+    year=1994; quarter=1
+    while (year,quarter)<=(2026,3):
+        q=f"{year}-Q{quarter}"
+        total=counts[(q,"presidential_document_count")]
+        sub=sum(counts[(q,v)] for v in VARIABLES[1:4])
+        values={
+            "presidential_document_count":total,
+            "executive_order_count":counts[(q,"executive_order")],
+            "proclamation_count":counts[(q,"proclamation")],
+            "presidential_memorandum_count":counts[(q,"presidential_memorandum")],
+            "other_presidential_document_count":max(0,total-sub),
+        }
+        asof=quarter_end(q).isoformat()+"T23:59:59Z"
+        for variable in VARIABLES:
+            rows.append({
+                "observation_id":f"FR-{q}-{variable.upper()}",
+                "period":q,"variable":variable,"value":values[variable],"unit":"documents",
+                "source_id":SOURCE_ID,"source_url":SOURCE_URL,"as_of_timestamp":asof,
+                "temporal_admissibility":"published_by_period_end; detector_uses_one_quarter_lag",
+                "used_in_detector":"true",
+                "notes":"Count of Federal Register Presidential Documents by publication_date; exact published-document index; no post-period records included.",
+            })
+        quarter+=1
+        if quarter==5: year+=1; quarter=1
+    expected=131*len(VARIABLES)
+    if len(rows)!=expected: raise RuntimeError(f"Expected {expected} quarterly observations, got {len(rows)}")
+    if sum(1 for r in rows if r["variable"]=="presidential_document_count" and int(r["value"])>0)<80:
+        raise RuntimeError("Federal Register response appears incomplete: fewer than 80 active quarters")
+    return rows
+def main():
+    documents=fetch_all()
+    rows=build_rows(documents)
+    fields=["observation_id","period","variable","value","unit","source_id","source_url","as_of_timestamp","temporal_admissibility","used_in_detector","notes"]
+    OUT.parent.mkdir(exist_ok=True)
+    with OUT.open("w",encoding="utf-8",newline="") as f:
+        writer=csv.DictWriter(f,fieldnames=fields);writer.writeheader();writer.writerows(rows)
+    print(json.dumps({"source":"Federal Register API","documents":len(documents),"quarterly_periods":131,
+        "variables":len(VARIABLES),"observations":len(rows),"used_in_detector":True,
+        "lag":"one completed quarter","first_period":"1994-Q1","last_period":"2026-Q3"},ensure_ascii=False))
+if __name__=="__main__": main()
