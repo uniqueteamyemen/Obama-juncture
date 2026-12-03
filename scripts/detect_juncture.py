@@ -73,7 +73,7 @@ def build_state_series(timeline,quant_observations=()):
                 "impact_scope_mean":round(sum(scopes)/len(scopes),6) if scopes else 0.0,
                 "actor_diversity":round(entropy,6),"category_diversity":round(len(cats)/n,6) if n else 0.0,
                 "observation_status":"observed_events" if n else "observed_zero"}
-            source_q=previous_quarter(key); available=source_q in {p for p,v in qmap}
+            source_q=previous_quarter(key); available=source_q in {period for period, variable in qmap}
             row["quantitative_source_period"]=source_q if available else ""
             for variable,feature in QUANT_FEATURE_MAP.items():
                 value=qmap.get((source_q,variable))
@@ -316,14 +316,14 @@ def run():
         f"- False-positive rate outside cold-test windows after training cutoff: {round(fpr,6) if fpr is not None else 'null'}",
         f"- Zero-event anomaly classifications: {len(zero_alerts)}",f"- Zero-event quiet-quarter false alerts: {len(zero_quiet_alerts)}",
         f"- Zero-event inactive-rule false hits: {len(zero_rule_hits)}","",
-        "## Method","- The quantitative dependent variable is the count of Federal Register Presidential Documents by publication date.",
+        "## Method","- The quantitative dependent variable is the count of Barack Obama Presidential Documents published in the Federal Register, grouped by publication quarter and lagged one full quarter.",
         "- Quantitative observations are published-period counts; the detector uses the immediately preceding completed quarter (t-1).",
         "- Event-derived and quantitative features are calibrated using past observations only; sparse feature scales have explicit resolution floors and no 8.0 clipping.",
         "- Page-Hinkley and two-sided CUSUM reset immediately when the composite returns to or below its past median or no new event/quantitative movement is present.",
         "- Reverse mining learns feature directions, relative weights, and a threshold using train_precutoff anchors only; cold-test anchors never fit the rule.",
         "- Cold-test evaluation counts rule hits strictly in quarters 1–4 before each anchor, excluding the anchor quarter.","",
         "## Training rule",json.dumps(model,indent=2,ensure_ascii=False),"",
-        "## Limitations","Federal Register presidential-document volume is an institutional activity indicator, not a direct measure of Obama's personal decisions. It is used as a contextual quantitative dependent variable and is explicitly lagged one quarter. Event-derived features remain case-specific and are not interpreted causally.","",
+        "## Limitations","Federal Register Obama-document volume is an administration-level activity indicator, not a direct measure of Obama's personal decisions. It is used as a contextual quantitative dependent variable and is explicitly lagged one quarter. Event-derived features remain case-specific and are not interpreted causally.","",
         f"Replay: `{REPLAY}`",""]
     (OUT/"juncture_report.md").write_text("\n".join(report),encoding="utf-8")
     summary={"status":"evaluated" if model.get("status")=="trained" and len(cold)>=3 else "insufficient_evidence",
