@@ -50,7 +50,7 @@ def valid_date(v,p):
     except ValueError: return False
     return False
 def tokens(s):
-    return {x.casefold() for x in re.findall(r'[A-Za-z][A-Za-z0-9-]{2,}|[\u0600-\u06ff]{3,}|\b\d{4}\b',s or '') if x.casefold() not in STOP}
+    return {x.casefold() for x in re.findall(r'[A-Za-z][A-Za-z0-9-]{2,}|[\u0600-\u06ff]{3,}|\b\d+(?:-\d+)?\b',s or '') if x.casefold() not in STOP}
 def fetch_source(url,timeout=12,max_bytes=2_000_000):
     p=urlparse(url or '')
     if p.scheme not in ('http','https') or not p.hostname: return 'invalid','','invalid HTTP(S) URL'
@@ -83,9 +83,10 @@ def source_trust(url,reg):
 def semantic_match(description,source_text):
     required=tokens(description); present=tokens(source_text); matched=sorted(required & present)
     score=len(matched)/len(required) if required else 0.0
-    # A high lexical ratio is necessary but not sufficient for truth; report only source-text overlap.
-    evidence='matched: '+', '.join(matched[:24])+' | missing: '+', '.join(sorted(required-present)[:24])
-    return score,evidence
+    missing_numbers=sorted({n for n in re.findall(r'\b\d+(?:-\d+)?\b',description or '') if n not in re.findall(r'\b\d+(?:-\d+)?\b',source_text or '')})
+    # Lexical overlap is only a screening signal; all numeric identifiers must match exactly.
+    evidence='matched: '+', '.join(matched[:24])+' | missing: '+', '.join(sorted(required-present)[:24])+' | missing numeric anchors: '+', '.join(missing_numbers)
+    return score,evidence,missing_numbers
 
 def inspect_event(row,reg,offline=False):
     issues=[]; warnings=[]; rid=(row.get('event_id') or '').strip(); desc=(row.get('event_description') or '').strip(); url=(row.get('source_url') or '').strip()
@@ -113,9 +114,10 @@ def inspect_event(row,reg,offline=False):
         access,body,detail=fetch_source(url)
         if access!='accessible': issues.append('source_access_'+access+': '+detail)
         else:
-            score,evidence=semantic_match(desc+' '+(row.get('date') or ''),body)
-            if score<0.55: warnings.append(f'F7:low_source_text_overlap:{score:.2f}')
-            if score<0.55: issues.append('semantic source support insufficient; manual review required')
+            score,evidence,missing_numbers=semantic_match(desc+' '+((row.get('date') or '')[:4]),body)
+            if missing_numbers: issues.append('source missing exact numeric anchors: '+', '.join(missing_numbers))
+            if score<0.65: warnings.append(f'F7:low_source_text_overlap:{score:.2f}')
+            if score<0.65: issues.append('semantic source support insufficient; manual review required')
     if offline: status='gate:flagged'
     elif access!='accessible': status='gate:quarantined'
     elif issues or warnings: status='gate:flagged'
@@ -143,8 +145,9 @@ def inspect_claim(row,reg,offline=False):
         access,body,detail=fetch_source(url)
         if access!='accessible': issues.append('source_access_'+access+': '+detail)
         else:
-            score,evidence=semantic_match(desc,body)
-            if score<0.55: issues.append('semantic source support insufficient; manual review required'); warnings.append(f'F7:low_source_text_overlap:{score:.2f}')
+            score,evidence,missing_numbers=semantic_match(desc,body)
+            if missing_numbers: issues.append('source missing exact numeric anchors: '+', '.join(missing_numbers))
+            if score<0.65: issues.append('semantic source support insufficient; manual review required'); warnings.append(f'F7:low_source_text_overlap:{score:.2f}')
     status='gate:flagged' if offline else ('gate:quarantined' if access!='accessible' else ('gate:flagged' if issues or warnings else 'gate:passed'))
     return Finding(rid,'claim',status,issues,warnings,desc,url,access,locals().get('score'),locals().get('evidence',''))
 def write_outputs(results):
