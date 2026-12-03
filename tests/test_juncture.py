@@ -7,6 +7,10 @@ class JunctureTests(unittest.TestCase):
   rows=j.build_state_series([])
   self.assertEqual(len(rows),148); self.assertEqual(rows[0]["quarter"],"1990-Q1"); self.assertEqual(rows[-1]["quarter"],"2026-Q4")
   self.assertTrue(all(r["event_count"]==0 and r["observation_status"]=="observed_zero" for r in rows))
+ def test_year_precision_event_is_not_assigned_to_a_quarter(self):
+  event={"date":"1995","date_precision":"year","decision_type":"formative","decision_actor":"Obama","impact_scope":"personal","category":"Personal"}
+  rows=j.build_state_series([event])
+  self.assertEqual(sum(r["event_count"] for r in rows),0)
  def test_past_only_calibration_minimum(self):
   self.assertIsNone(j.robust_score(9,[1,2,3,4,5,6,7]))
   self.assertIsNotNone(j.robust_score(9,[1,2,3,4,5,6,7,8]))
