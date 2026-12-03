@@ -553,7 +553,7 @@ def persist(results):
         if not fields:
             continue
         if kind == "event":
-            for column in ("gate_status", "gate_notes"):
+            for column in ("gate_status", "gate_notes", "source_archive_url"):
                 if column not in fields:
                     fields.append(column)
         elif "status" not in fields:
