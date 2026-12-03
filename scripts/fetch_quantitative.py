@@ -40,7 +40,7 @@ def fetch_all():
             ("conditions[publication_date][lte]",END.isoformat()),
             ("per_page","1000"),("page",str(page)),("order","oldest"),
             ("fields[]","document_number"),("fields[]","publication_date"),
-            ("fields[]","presidential_document_type"),("fields[]","title"),
+            ("fields[]","subtype"),("fields[]","title"),
         ]
         url=API+"?"+urlencode(params)
         request=Request(url,headers={"User-Agent":"Obama-Juncture-Research/1.0 (reproducible historical series)","Accept":"application/json"})
@@ -67,7 +67,7 @@ def build_rows(documents):
         if number: seen.add(number)
         q=quarter_key(published)
         counts[(q,"presidential_document_count")]+=1
-        counts[(q,document_class(doc.get("presidential_document_type")))]+=1
+        counts[(q,document_class(doc.get("subtype")))]+=1
     rows=[]
     year=1994; quarter=1
     while (year,quarter)<=(2026,3):
