@@ -19,6 +19,13 @@ class JunctureTests(unittest.TestCase):
  def test_future_change_does_not_rewrite_past_signals(self):
   rows=j.build_state_series([]); before=j.detect(rows); changed=[dict(r) for r in rows]; changed[-1]["event_density"]=99
   after=j.detect(changed); self.assertEqual(before[:-1],after[:-1])
+ def test_cold_test_window_excludes_anchor_quarter(self):
+  rows=[{"quarter":f"2000-Q{i+1}"} for i in range(10)]
+  signals=[{"quarter":r["quarter"],"classification":"normal"} for r in rows]
+  signals[-1]["classification"]="structural_break"
+  anchors=[{"anchor_id":"a","anchor_type":"cold_test","quarter":"2002-Q2"}]
+  metrics=j.cold_test_metrics(rows,signals,anchors)
+  self.assertEqual(metrics["detected"],0)
  def test_reverse_mining_does_not_use_future_quarters(self):
   rows=j.build_state_series([]); anchors=[{"anchor_id":"a","anchor_type":"cold_test","quarter":"1992-Q1"}]
   self.assertEqual(j.reverse_mine(rows,anchors),[])
