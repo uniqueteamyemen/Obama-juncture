@@ -532,7 +532,7 @@ def write_outputs(results):
     manifest_files = ["gate_summary.md", "gate_report.md", "gate_results.csv", "labels.json"]
     manifest = {
         "run_id": os.getenv("GITHUB_RUN_ID", "local"),
-        "commit_sha": os.getenv("GITHUB_SHA", "local/unset"),
+        "commit_sha": os.getenv("GATE_EVALUATED_SHA", os.getenv("GITHUB_SHA", "local/unset")),
         "repository": os.getenv("GITHUB_REPOSITORY", "local"),
         "replay_command": REPLAY_COMMAND,
         "files": {name: _sha256(OUT / name) for name in manifest_files},
@@ -611,7 +611,7 @@ def main():
         "records": len(results), "statuses": dict(counts),
         "mode": "write" if args.write else "dry-run",
         "run_id": os.getenv("GITHUB_RUN_ID", "local"),
-        "commit_sha": os.getenv("GITHUB_SHA", "local/unset"),
+        "commit_sha": os.getenv("GATE_EVALUATED_SHA", os.getenv("GITHUB_SHA", "local/unset")),
         "manifest": "outputs/artifact_manifest.json",
         "replay_command": REPLAY_COMMAND,
     }, ensure_ascii=False))
