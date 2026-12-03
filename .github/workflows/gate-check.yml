@@ -56,6 +56,8 @@ jobs:
                   if field(key) not in values: errors.append('Invalid '+key)
               precision=field('Date Precision'); event_date=field('Date')
               if precision=='day' and not re.fullmatch(r'\d{4}-\d{2}-\d{2}',event_date): errors.append('Invalid canonical day date')
+          source_type=field('Source Type')
+          if source_type not in {'primary','secondary','archive','biography','institutional_secondary'}: errors.append('Invalid Source Type')
           source=field('Source URL')
           source_invalid=not source.startswith(('https://','http://')) or not re.match(r'^https?://[^/\s]+',source)
           if source_invalid: errors.append('Source URL must be an absolute HTTP(S) URL')
@@ -92,6 +94,8 @@ jobs:
 
       - name: Run Evidence Gate
         id: gate
+        env:
+          GATE_EVALUATED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
             python scripts/run_gate.py --dry-run
