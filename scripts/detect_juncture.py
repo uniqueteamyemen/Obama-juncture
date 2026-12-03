@@ -109,6 +109,22 @@ def reverse_mine(rows,anchors):
                 "anchor_quarter":anchor["quarter"],"precursor_quarter":rows[j]["quarter"],
                 "lag_quarters":lag,"top_features":";".join(f"{f}:{v:.3f}" for v,f in rank[:3]) or "insufficient_history"})
     return out
+def cold_test_metrics(rows,signals,anchors):
+    byq={s["quarter"]:s for s in signals}; ix={r["quarter"]:i for i,r in enumerate(rows)}
+    cold=[a for a in anchors if a["anchor_type"]=="cold_test"]
+    windows=set(); targets=set(); found=0
+    for a in cold:
+        i=ix.get(a["quarter"],-1)
+        if i<0: continue
+        targets.add(a["quarter"])
+        qs=[rows[j]["quarter"] for j in range(max(0,i-4),i)]  # strictly 1–4 quarters before the anchor
+        windows.update(qs)
+        if any(byq[q]["classification"]!="normal" for q in qs): found+=1
+    nonanchor=[s for s in signals if s["quarter"] not in windows and s["quarter"] not in targets]
+    fp=sum(s["classification"]!="normal" for s in nonanchor)
+    return {"cold":cold,"windows":windows,"targets":targets,"detected":found,
+            "false_positive_rate":fp/len(nonanchor) if nonanchor else None}
+
 def run():
     OUT.mkdir(exist_ok=True); timeline=read_csv(DATA/"timeline.csv"); anchors=read_csv(DATA/"anchors.csv")
     rows=build_state_series(timeline)
@@ -119,18 +135,12 @@ def run():
         fields=list(records[0]) if records else ["anchor_id"]
         with (OUT/name).open("w",encoding="utf-8",newline="") as f:
             w=csv.DictWriter(f,fieldnames=fields); w.writeheader(); w.writerows(records)
-    cold=[a for a in anchors if a["anchor_type"]=="cold_test"]; byq={s["quarter"]:s for s in signals}; ix={r["quarter"]:i for i,r in enumerate(rows)}
-    windows=set(); found=0
-    for a in cold:
-        i=ix.get(a["quarter"],-1); qs=[rows[j]["quarter"] for j in range(max(0,i-4),i+1)] if i>=0 else []
-        windows.update(qs)
-        if any(byq[q]["classification"]!="normal" for q in qs): found+=1
-    nonanchor=[s for s in signals if s["quarter"] not in windows]
-    fp=sum(s["classification"]!="normal" for s in nonanchor)
+    metrics=cold_test_metrics(rows,signals,anchors)
+    cold=metrics["cold"]; found=metrics["detected"]; fpr=metrics["false_positive_rate"]
     report=["# Juncture Detection Report","",f"- Timeline records: {len(timeline)}",f"- Quarterly observations: {len(rows)}",
         f"- Training anchors: {sum(a['anchor_type']=='train_precutoff' for a in anchors)}",f"- Cold-test anchors: {len(cold)}",
         f"- Cold-test anchor-window detections: {found}",f"- Cold-test hit rate: {round(found/len(cold),6) if cold else 'null'}",
-        f"- False-positive rate outside cold-test windows: {round(fp/len(nonanchor),6) if nonanchor else 'null'}","",
+        f"- False-positive rate outside cold-test windows: {round(fpr,6) if fpr is not None else 'null'}","",
         "## Method","- Page-Hinkley, two-sided CUSUM, and L1 slope-change detectors run in parallel.",
         "- Expanding empirical thresholds use only quarters strictly before the quarter being scored.",
         "- Reverse mining examines the preceding one to four quarters for each anchor.",
@@ -145,11 +155,18 @@ def run():
         "training_anchor_count":sum(a["anchor_type"]=="train_precutoff" for a in anchors),
         "cold_test_anchor_count":len(cold),"cold_test_detected":found,
         "cold_test_hit_rate":round(found/len(cold),6) if cold else None,
-        "cold_test_false_positive_rate":round(fp/len(nonanchor),6) if nonanchor else None,
+        "cold_test_false_positive_rate":round(fpr,6) if fpr is not None else None,
         "calibration":"past-only expanding empirical quantiles","features":list(FEATURES),
         "quantitative_observations":"6 documented election observations; all retrospective_only and excluded because as-of publication timestamps are unavailable","files":{}}
     for name in ("juncture_signals.csv","juncture_precursors.csv","juncture_report.md"):
         summary["files"][name]=hashlib.sha256((OUT/name).read_bytes()).hexdigest()
+    canonical="".join(f"{name}:{digest}\n" for name,digest in sorted(summary["files"].items())).encode()
+    summary["artifact_sha256"]=hashlib.sha256(canonical).hexdigest()
+    summary["artifact_manifest"]="outputs/juncture_artifact_manifest.json"
+    manifest={"run_id":summary["run_id"],"commit_sha":summary["commit_sha"],"replay_command":REPLAY,
+              "files":summary["files"],"artifact_sha256":summary["artifact_sha256"],
+              "hash_definition":"SHA-256 of the canonical sorted file-name:digest manifest for the three juncture output files."}
+    (OUT/"juncture_artifact_manifest.json").write_text(json.dumps(manifest,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
     (OUT/"juncture_summary.json").write_text(json.dumps(summary,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
     print(json.dumps(summary,ensure_ascii=False)); return 0
 if __name__=="__main__": raise SystemExit(run())
