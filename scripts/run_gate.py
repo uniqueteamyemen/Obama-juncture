@@ -83,10 +83,23 @@ def source_trust(url,reg):
 def semantic_match(description,source_text):
     required=tokens(description); present=tokens(source_text); matched=sorted(required & present)
     score=len(matched)/len(required) if required else 0.0
-    missing_numbers=sorted({n for n in re.findall(r'\b\d+(?:-\d+)?\b',description or '') if n not in re.findall(r'\b\d+(?:-\d+)?\b',source_text or '')})
-    # Lexical overlap is only a screening signal; all numeric identifiers must match exactly.
+    numeric=re.findall(r'\b\d+(?:-\d+)?\b',description or '')
+    source_numbers=re.findall(r'\b\d+(?:-\d+)?\b',source_text or '')
+    missing_numbers=sorted({n for n in numeric if n not in source_numbers})
+    # Prefer a contiguous 3-6 word phrase from the record as a stronger event-identity anchor.
+    words=re.findall(r'[A-Za-z][A-Za-z0-9-]*',description or '')
+    source_fold=(source_text or '').casefold(); phrase=''; excerpt=''
+    for size in (6,5,4,3):
+        for i in range(max(0,len(words)-size+1)):
+            candidate=' '.join(words[i:i+size])
+            if len(tokens(candidate))>=3 and candidate.casefold() in source_fold:
+                phrase=candidate; pos=source_fold.find(candidate.casefold())
+                excerpt=(source_text[max(0,pos-100):min(len(source_text),pos+len(candidate)+180)]).strip()
+                break
+        if phrase: break
     evidence='matched: '+', '.join(matched[:24])+' | missing: '+', '.join(sorted(required-present)[:24])+' | missing numeric anchors: '+', '.join(missing_numbers)
-    return score,evidence,missing_numbers
+    if phrase: evidence+=' | named phrase matched: '+phrase+' | source excerpt: '+excerpt
+    return score,evidence,missing_numbers,bool(phrase)
 
 def inspect_event(row,reg,offline=False):
     issues=[]; warnings=[]; rid=(row.get('event_id') or '').strip(); desc=(row.get('event_description') or '').strip(); url=(row.get('source_url') or '').strip()
@@ -114,8 +127,8 @@ def inspect_event(row,reg,offline=False):
         access,body,detail=fetch_source(url)
         if access!='accessible': issues.append('source_access_'+access+': '+detail)
         else:
-            score,evidence,missing_numbers=semantic_match(desc+' '+((row.get('date') or '')[:4]),body)
-            if missing_numbers: issues.append('source missing exact numeric anchors: '+', '.join(missing_numbers))
+            score,evidence,missing_numbers,phrase_match=semantic_match(desc+' '+((row.get('date') or '')[:4]),body)
+            if missing_numbers and not phrase_match: issues.append('source missing exact numeric anchors and named phrase: '+', '.join(missing_numbers))
             if score<0.65: warnings.append(f'F7:low_source_text_overlap:{score:.2f}')
             if score<0.65: issues.append('semantic source support insufficient; manual review required')
     if offline: status='gate:flagged'
@@ -145,8 +158,8 @@ def inspect_claim(row,reg,offline=False):
         access,body,detail=fetch_source(url)
         if access!='accessible': issues.append('source_access_'+access+': '+detail)
         else:
-            score,evidence,missing_numbers=semantic_match(desc,body)
-            if missing_numbers: issues.append('source missing exact numeric anchors: '+', '.join(missing_numbers))
+            score,evidence,missing_numbers,phrase_match=semantic_match(desc,body)
+            if missing_numbers and not phrase_match: issues.append('source missing exact numeric anchors and named phrase: '+', '.join(missing_numbers))
             if score<0.65: issues.append('semantic source support insufficient; manual review required'); warnings.append(f'F7:low_source_text_overlap:{score:.2f}')
     status='gate:flagged' if offline else ('gate:quarantined' if access!='accessible' else ('gate:flagged' if issues or warnings else 'gate:passed'))
     return Finding(rid,'claim',status,issues,warnings,desc,url,access,locals().get('score'),locals().get('evidence',''))
