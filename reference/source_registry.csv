@@ -48,3 +48,4 @@ SRC-050,"Congressional Record — Senate, June 19, 2006",https://www.govinfo.gov
 SRC-051,"U.S. Senate Roll Call Vote 262, September 29, 2006",https://www.senate.gov/legislative/LIS/roll_call_votes/vote1092/vote_109_2_00262.htm,1,primary,EVT-0040,source_page_checked
 SRC-052,Obama Presidential Library Timeline,https://www.obamalibrary.gov/timeline,1,institutional_secondary,EVT-0007; EVT-0041,source_page_checked
 SRC-053,"U.S. Senate Roll Call Vote 264, November 14, 2006",https://www.senate.gov/legislative/LIS/roll_call_votes/vote1092/vote_109_2_00264.htm,1,primary,EVT-0042,source_page_checked
+SRC-054,"Federal Register API — Presidential Documents by publication date",https://www.federalregister.gov/developers/documentation/api/v1,1,archive,"data/quantitative_observations.csv; 1994-Q1–2026-Q3",source_page_checked
