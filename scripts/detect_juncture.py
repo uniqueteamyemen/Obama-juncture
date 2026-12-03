@@ -303,15 +303,19 @@ def run():
     zero_alerts=[s for s in signals if int(s["event_count"])==0 and s["classification"]!="normal"]
     zero_rule_hits=[s for s in signals if int(s["event_count"])==0 and s["signal_active"]==0 and int(s["learned_rule_hit"])==1]
     train_precursors=[p for p in precursors if p["anchor_type"]=="train_precutoff"]
-    train_nonzero=sum(int(p["learned_rule_hit"]) for p in train_precursors)
+    train_nonzero=sum(float(p["learned_rule_score"])>0 for p in train_precursors)
+    train_rule_hits=sum(int(p["learned_rule_hit"]) for p in train_precursors)
+    zero_quiet_alerts=[s for s in zero_alerts if int(s["signal_active"])==0]
     report=["# Juncture Detection Report","",f"- Timeline records: {len(timeline)}",f"- Quarterly observations: {len(rows)}",
         f"- Quantitative observations: {len(quant)} across {len({r['period'] for r in quant})} quarters",
         f"- Training anchors: {len(model.get('training_anchors',[]))}",f"- Cold-test anchors: {len(cold)}",
-        f"- Training precursor quarters with learned-rule hits: {train_nonzero}/{len(train_precursors)}",
+        f"- Training precursor quarters with nonzero learned scores: {train_nonzero}/{len(train_precursors)}",
+        f"- Training precursor quarters above the learned-rule threshold: {train_rule_hits}/{len(train_precursors)}",
         f"- Cold-test anchors detected by learned precursor rule: {found}/{len(cold)}",
         f"- Cold-test hit rate: {round(found/len(cold),6) if cold else 'null'}",
         f"- False-positive rate outside cold-test windows after training cutoff: {round(fpr,6) if fpr is not None else 'null'}",
-        f"- Zero-event anomaly classifications: {len(zero_alerts)}",f"- Zero-event inactive-rule false hits: {len(zero_rule_hits)}","",
+        f"- Zero-event anomaly classifications: {len(zero_alerts)}",f"- Zero-event quiet-quarter false alerts: {len(zero_quiet_alerts)}",
+        f"- Zero-event inactive-rule false hits: {len(zero_rule_hits)}","",
         "## Method","- The quantitative dependent variable is the count of Federal Register Presidential Documents by publication date.",
         "- Quantitative observations are published-period counts; the detector uses the immediately preceding completed quarter (t-1).",
         "- Event-derived and quantitative features are calibrated using past observations only; sparse feature scales have explicit resolution floors and no 8.0 clipping.",
@@ -333,16 +337,20 @@ def run():
         "cold_test_false_positive_rate":round(fpr,6) if fpr is not None else None,
         "cold_test_control_quarters":metrics["post_training_control_quarters"],
         "zero_event_anomaly_classifications":len(zero_alerts),"zero_event_inactive_rule_false_hits":len(zero_rule_hits),
-        "training_precursor_rule_hits":train_nonzero,"training_precursor_rows":len(train_precursors),
+        "training_precursor_nonzero_scores":train_nonzero,"training_precursor_rule_hits":train_rule_hits,
+        "training_precursor_rows":len(train_precursors),"zero_event_quiet_false_alerts":len(zero_quiet_alerts),
         "features":list(FEATURES),"files":{}}
     for name in ("juncture_signals.csv","juncture_precursors.csv","juncture_report.md"):
         summary["files"][name]=hashlib.sha256((OUT/name).read_bytes()).hexdigest()
-    canonical="".join(f"{name}:{digest}\n" for name,digest in sorted(summary["files"].items())).encode()
+    input_paths=("data/timeline.csv","data/anchors.csv","data/quantitative_observations.csv",
+                 "data/domain_state_series.csv","scripts/detect_juncture.py")
+    summary["inputs"]={name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in input_paths}
+    canonical="".join(f"{name}:{digest}\n" for name,digest in sorted({**summary["files"],**summary["inputs"]}.items())).encode()
     summary["artifact_sha256"]=hashlib.sha256(canonical).hexdigest()
     summary["artifact_manifest"]="outputs/juncture_artifact_manifest.json"
     manifest={"run_id":summary["run_id"],"commit_sha":summary["commit_sha"],"replay_command":REPLAY,
-        "files":summary["files"],"artifact_sha256":summary["artifact_sha256"],
-        "hash_definition":"SHA-256 of the canonical sorted file-name:digest manifest for the three juncture output files."}
+        "inputs":summary["inputs"],"files":summary["files"],"artifact_sha256":summary["artifact_sha256"],
+        "hash_definition":"SHA-256 of the canonical sorted input and output path:digest manifest."}
     (OUT/"juncture_artifact_manifest.json").write_text(json.dumps(manifest,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
     (OUT/"juncture_summary.json").write_text(json.dumps(summary,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
     print(json.dumps(summary,ensure_ascii=False));return 0
