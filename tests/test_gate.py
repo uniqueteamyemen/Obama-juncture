@@ -1,4 +1,6 @@
 import importlib.util
+import json
+import os
 import sys
 import tempfile
 import unittest
@@ -209,6 +211,20 @@ class GateTests(unittest.TestCase):
             result = gate.inspect_event(row, self.primary_registry())
         self.assertTrue(any("CSV row has extra columns" in item for item in result.issues))
         self.assertNotEqual(result.status, "gate:passed")
+
+    def test_artifact_manifest_uses_evaluated_commit_and_hashes_outputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output_dir = Path(tmp)
+            with patch.object(gate, "OUT", output_dir), patch.dict(
+                os.environ,
+                {"GITHUB_RUN_ID": "test-run", "GATE_EVALUATED_SHA": "evaluated-head-sha"},
+            ):
+                gate.write_outputs([])
+            manifest = json.loads((output_dir / "artifact_manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["run_id"], "test-run")
+            self.assertEqual(manifest["commit_sha"], "evaluated-head-sha")
+            for name, digest in manifest["files"].items():
+                self.assertEqual(digest, gate._sha256(output_dir / name))
 
     def test_persist_preserves_human_notes_and_replaces_prior_gate_note(self):
         with tempfile.TemporaryDirectory() as tmp:
