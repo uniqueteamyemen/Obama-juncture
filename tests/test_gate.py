@@ -221,10 +221,22 @@ class GateTests(unittest.TestCase):
             ):
                 gate.write_outputs([])
             manifest = json.loads((output_dir / "artifact_manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(
+                tuple(manifest),
+                ("run_id", "commit_sha", "repository", "replay_command", "files"),
+            )
             self.assertEqual(manifest["run_id"], "test-run")
             self.assertEqual(manifest["commit_sha"], "evaluated-head-sha")
+            self.assertEqual(manifest["repository"], "local")
+            self.assertEqual(manifest["replay_command"], gate.REPLAY_COMMAND)
             for name, digest in manifest["files"].items():
                 self.assertEqual(digest, gate._sha256(output_dir / name))
+
+            labels = json.loads((output_dir / "labels.json").read_text(encoding="utf-8"))
+            self.assertEqual(tuple(labels), ("statuses", "flags"))
+            with (output_dir / "gate_results.csv").open(encoding="utf-8", newline="") as stream:
+                reader = csv.DictReader(stream)
+                self.assertEqual(reader.fieldnames, list(gate.GATE_RESULTS_FIELDS))
 
     def test_persist_preserves_human_notes_and_replaces_prior_gate_note(self):
         with tempfile.TemporaryDirectory() as tmp:
