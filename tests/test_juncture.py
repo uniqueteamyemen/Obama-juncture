@@ -24,6 +24,16 @@ class JunctureTests(unittest.TestCase):
   self.assertGreater(score,0)
   self.assertLess(score,2.0)
   self.assertAlmostEqual(j.robust_scale([0.0]*20,"event_density"),1/13/1.4826)
+ def test_quantitative_series_is_complete_and_admitted(self):
+  quant=j.read_csv(ROOT/"data"/"quantitative_observations.csv")
+  periods=sorted({r["period"] for r in quant})
+  self.assertEqual(len(quant),131*len(j.QUANT_VARS))
+  self.assertEqual(periods[0],"1994-Q1")
+  self.assertEqual(periods[-1],"2026-Q3")
+  self.assertEqual(len(periods),131)
+  self.assertTrue(all(r["used_in_detector"]=="true" for r in quant))
+  for period in periods:
+   self.assertEqual({r["variable"] for r in quant if r["period"]==period},set(j.QUANT_VARS))
  def test_quantitative_features_are_lagged_exactly_one_quarter(self):
   q=[]
   for period,total in [("2000-Q1",11),("2000-Q2",22)]:
