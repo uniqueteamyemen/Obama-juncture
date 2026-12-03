@@ -132,9 +132,8 @@ jobs:
             fi
             python scripts/run_gate.py "${ARGS[@]}"
           else
-            # Verify the explicit dry-run contract, then rehearse the isolated write path.
+            # One write-mode gate execution; dry-run remains available via workflow_dispatch.
             python scripts/run_gate.py --write
-            python scripts/run_gate.py --dry-run
           fi
 
       - name: Run Juncture Detector
