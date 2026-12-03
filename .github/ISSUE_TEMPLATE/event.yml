@@ -38,6 +38,13 @@ body:
       options: [Political, Economic, Social, Security, Legal, Personal]
     validations:
       required: true
+  - type: dropdown
+    id: sub_category
+    attributes:
+      label: Sub Category
+      options: [Speech, Policy, Appointment, Crisis, Legislation, Election, Military_Action, Agreement, Statement, Operation, Withdrawal, Executive_Order, External_Event, Publication, Marriage, Judicial]
+    validations:
+      required: true
   - type: input
     id: source_url
     attributes:
@@ -49,7 +56,7 @@ body:
     id: source_type
     attributes:
       label: Source Type
-      options: [primary, secondary, biography]
+      options: [primary, archive, secondary, biography, institutional_secondary]
     validations:
       required: true
   - type: textarea
