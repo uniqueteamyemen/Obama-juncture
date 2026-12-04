@@ -44,4 +44,4 @@ SRC-050,"U.S. Senate Roll Call Vote 181, June 22, 2006",https://www.senate.gov/l
 SRC-051,"U.S. Senate Roll Call Vote 262, September 29, 2006",https://www.senate.gov/legislative/LIS/roll_call_votes/vote1092/vote_109_2_00262.htm,1,primary,EVT-0040,source_page_checked
 SRC-053,"U.S. Senate Roll Call Vote 264, November 14, 2006",https://www.senate.gov/legislative/LIS/roll_call_votes/vote1092/vote_109_2_00264.htm,1,primary,EVT-0042,source_page_checked
 SRC-054,Federal Register API — Barack Obama Presidential Documents by publication date,https://www.federalregister.gov/api/v1/documents.json,1,primary,data/quantitative_observations.csv; 1994-Q1–2026-Q3,source_page_checked
-SRC-055,The Audacity of Hope — Penguin Random House Higher Education publisher record,https://penguinrandomhousehighereducation.com/book/?isbn=9780307237699,1,archive,EVT-0041,source_page_checked
+SRC-055,The Audacity of Hope — Penguin Random House publisher bibliographic record,https://www.penguinrandomhouse.com/books/123913/the-audacity-of-hope-by-barack-obama/9780307237699/,1,archive,EVT-0041,source_page_checked
