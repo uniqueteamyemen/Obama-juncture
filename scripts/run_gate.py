@@ -158,6 +158,11 @@ def fetch_source(url: str, timeout: int = 8, retries: int = 2, max_bytes: int = 
     if not _safe_http_url(url):
         return "invalid", "", "invalid or non-public HTTP(S) URL", ""
     last_error = ""
+    archive_host = (urlparse(url).hostname or "").lower() == "web.archive.org"
+    if archive_host:
+        time.sleep(2.5)
+        timeout = max(timeout, 25)
+        retries = max(retries, 3)
     for attempt in range(retries + 1):
         try:
             request = Request(
@@ -193,7 +198,10 @@ def fetch_source(url: str, timeout: int = 8, retries: int = 2, max_bytes: int = 
         except Exception as exc:
             last_error = f"{type(exc).__name__}: {exc}"
             if attempt < retries:
-                time.sleep(0.25 * (attempt + 1))
+                if archive_host:
+                    time.sleep(10 * (attempt + 1))
+                else:
+                    time.sleep(0.25 * (attempt + 1))
     return "unavailable", "", last_error or "source unavailable", ""
 
 
@@ -271,18 +279,25 @@ def archive_snapshot_matches(source_url: str, archive_url: str) -> bool:
     parsed = urlparse(archive_url or "")
     if parsed.hostname not in {"web.archive.org", "www.web.archive.org"}:
         return False
-    match = re.match(r"^/web/(\d{8,14})(?:id_)?/(https?://.+)$", parsed.path)
-    return bool(match and normalize_url(unquote(match.group(2))) == normalize_url(source_url))
-
+    full_path = parsed.path + ("?" + parsed.query if parsed.query else "")
+    match = re.match(r"^/web/(\d{8,14})(?:id_)?/(https?://.+)$", full_path)
+    if not match:
+        return False
+    snap = match.group(2)
+    return (
+        normalize_url(snap) == normalize_url(source_url)
+        or normalize_url(unquote(snap)) == normalize_url(unquote(source_url))
+    )
 
 def find_or_create_archive(url: str) -> str:
     """Return a confirmed Wayback snapshot; never treat an unconfirmed save request as success."""
     cdx = "https://web.archive.org/cdx/search/cdx?url=" + quote(url, safe="") + "&output=json&filter=statuscode:200&fl=timestamp,original&collapse=digest"
     try:
+        time.sleep(1.5)
         request = Request(cdx, headers={"User-Agent": "obama-juncture-evidence-gate/3.1"})
         rows = json.loads(urlopen(request, timeout=15).read().decode("utf-8"))
         if len(rows) > 1:
-            stamp, original = rows[1][0], rows[1][1]
+            stamp, original = rows[-1][0], rows[-1][1]
             return "https://web.archive.org/web/" + stamp + "/" + original
     except Exception:
         pass
@@ -356,7 +371,11 @@ def evaluate_source(row, description, registry, offline=False, create_archive=Fa
         elif not archive_snapshot_matches(url, archive_url):
             blockers.append("source_archive_url does not identify a Wayback snapshot of source_url")
         else:
-            archive_access, archive_body, archive_detail, archive_final = fetch_source(archive_url)
+            # Wayback snapshots are substantially slower than live source pages;
+            # use a dedicated bounded retry budget without weakening archive validation.
+            archive_access, archive_body, archive_detail, archive_final = fetch_source(
+                archive_url, timeout=20, retries=4
+            )
             if archive_access != "accessible":
                 blockers.append("archive_snapshot_" + archive_access + ": " + archive_detail)
             elif not same_site_redirect(archive_url, archive_final):

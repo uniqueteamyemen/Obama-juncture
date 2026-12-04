@@ -331,5 +331,19 @@ class GateTests(unittest.TestCase):
             self.assertIn(output, workflow)
 
 
+    def test_archive_snapshot_matches_preserves_query_parameters_and_percent_encoding(self):
+        source = "https://www.elections.il.gov/ElectionOperations/ElectionVoteTotals.aspx?ID=oYoa3FYF460%3D&OfficeType=LpWf6lpbWOfBN3kEuxRi3A%3D%3D"
+        snapshot = "https://web.archive.org/web/20261203200115/" + source
+        self.assertTrue(gate.archive_snapshot_matches(source, snapshot))
+        self.assertFalse(gate.archive_snapshot_matches(
+            source,
+            "https://web.archive.org/web/20261203200115/https://www.elections.il.gov/ElectionOperations/ElectionVoteTotals.aspx?ID=oYoa3FYF460%3D&OfficeType=DIFFERENT",
+        ))
+        self.assertFalse(gate.archive_snapshot_matches(
+            source,
+            "https://web.archive.org/web/20261203200115/https://example.org/ElectionVoteTotals.aspx?ID=oYoa3FYF460%3D&OfficeType=LpWf6lpbWOfBN3kEuxRi3A%3D%3D",
+        ))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
