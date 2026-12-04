@@ -1,0 +1,19 @@
+{
+  "run_id": "47430497240",
+  "commit_sha": "03b61a2f952281bb5b6039ec3d8121ed035f5376",
+  "replay_command": "python scripts/fetch_quantitative.py && python -m unittest discover -s tests -v && python scripts/run_gate.py --dry-run && python scripts/detect_juncture.py",
+  "inputs": {
+    "data/timeline.csv": "f544bb55f94580f3f806d795825a6ca8dfa30ca8ddafec208d293f9f6462a94a",
+    "data/anchors.csv": "4e878f67bbe8990c3541b4aa47eb38858dbeb090ba33a5b5bea386f6f0a30c83",
+    "data/quantitative_observations.csv": "b1f06955c172276884212989dd6ab36a7ec826c871e47e14d0278fed0f70fda4",
+    "data/domain_state_series.csv": "03a9d46d62f80f4d53c351c2546a27695c5b0d833b1b157f0d80d7f006316c59",
+    "scripts/detect_juncture.py": "e1c1cb25ce7316af7ca51886d646feab5b1af8b32562b4f4536987177bd3217e"
+  },
+  "files": {
+    "juncture_signals.csv": "dd2d1a84af94fa2ccfbcd8453a0beec6171d1ba68d85e90a11fbcb85629ac063",
+    "juncture_precursors.csv": "719be522302943c9fef98204bbd7481587631ae2fddc5d5d72d3e6669341f4c0",
+    "juncture_report.md": "c851732d8518526a3d1757ed5502cc7aeef64b9f04645adcb2a6d6d2ff615f54"
+  },
+  "artifact_sha256": "2c39ee5b4fbd93192ac95927e6a5b9263d4ddb18fc75b39dcf881e36daf43abb",
+  "hash_definition": "SHA-256 of the canonical sorted input and output path:digest manifest."
+}

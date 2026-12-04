@@ -1,0 +1,118 @@
+{
+  "status": "evaluated",
+  "run_id": "47430497240",
+  "commit_sha": "03b61a2f952281bb5b6039ec3d8121ed035f5376",
+  "replay_command": "python scripts/fetch_quantitative.py && python -m unittest discover -s tests -v && python scripts/run_gate.py --dry-run && python scripts/detect_juncture.py",
+  "timeline_events": 32,
+  "quarterly_observations": 148,
+  "quantitative_observations": 655,
+  "quantitative_periods": 131,
+  "quantitative_dependent_variable": "presidential_document_count",
+  "quantitative_lag": "one completed quarter",
+  "training_anchor_count": 3,
+  "training_rule": {
+    "status": "trained",
+    "weights": {
+      "event_density": 0.06063980028294379,
+      "formative_share": 0.05112628231047207,
+      "exerted_share": 0.25563141155236035,
+      "impact_scope_mean": 0.35992902746572336,
+      "category_diversity": 0.2726734783885004
+    },
+    "centers": {
+      "event_density": {
+        "negative_median": 0.0,
+        "scale": 0.05188390457512271,
+        "direction": 1,
+        "training_effect": 0.741299
+      },
+      "formative_share": {
+        "negative_median": 0.0,
+        "scale": 0.08,
+        "direction": 1,
+        "training_effect": 0.625
+      },
+      "exerted_share": {
+        "negative_median": 0.0,
+        "scale": 0.08,
+        "direction": 1,
+        "training_effect": 3.125
+      },
+      "impact_scope_mean": {
+        "negative_median": 0.0,
+        "scale": 0.25,
+        "direction": 1,
+        "training_effect": 4.4
+      },
+      "category_diversity": {
+        "negative_median": 0.0,
+        "scale": 0.1,
+        "direction": 1,
+        "training_effect": 3.333333
+      }
+    },
+    "threshold": 6.299322723433534,
+    "training_contrast": "positive_precursor_q75_vs_negative_control_median",
+    "positive_samples": 12,
+    "negative_samples": 54,
+    "cutoff_quarter": "2007-Q1",
+    "training_anchors": [
+      "ANC-TRAIN-1996",
+      "ANC-TRAIN-2004",
+      "ANC-TRAIN-2007"
+    ],
+    "positive_quarters": [
+      "1995-Q4",
+      "1996-Q1",
+      "1996-Q2",
+      "1996-Q3",
+      "2003-Q3",
+      "2003-Q4",
+      "2004-Q1",
+      "2004-Q2",
+      "2006-Q1",
+      "2006-Q2",
+      "2006-Q3",
+      "2006-Q4"
+    ],
+    "training_balanced_accuracy": 0.708333
+  },
+  "cold_test_anchor_count": 6,
+  "cold_test_detected": 5,
+  "cold_test_hit_rate": 0.833333,
+  "cold_test_false_positive_rate": 0.09434,
+  "cold_test_control_quarters": 53,
+  "zero_event_anomaly_classifications": 5,
+  "zero_event_inactive_rule_false_hits": 0,
+  "training_precursor_nonzero_scores": 5,
+  "training_precursor_rule_hits": 5,
+  "training_precursor_rows": 12,
+  "zero_event_quiet_false_alerts": 0,
+  "features": [
+    "event_density",
+    "formative_share",
+    "exerted_share",
+    "bidirectional_share",
+    "impact_scope_mean",
+    "actor_diversity",
+    "category_diversity",
+    "presidential_document_count_log1p_lag1",
+    "executive_order_count_log1p_lag1",
+    "proclamation_count_log1p_lag1",
+    "presidential_memorandum_count_log1p_lag1"
+  ],
+  "files": {
+    "juncture_signals.csv": "dd2d1a84af94fa2ccfbcd8453a0beec6171d1ba68d85e90a11fbcb85629ac063",
+    "juncture_precursors.csv": "719be522302943c9fef98204bbd7481587631ae2fddc5d5d72d3e6669341f4c0",
+    "juncture_report.md": "c851732d8518526a3d1757ed5502cc7aeef64b9f04645adcb2a6d6d2ff615f54"
+  },
+  "inputs": {
+    "data/timeline.csv": "f544bb55f94580f3f806d795825a6ca8dfa30ca8ddafec208d293f9f6462a94a",
+    "data/anchors.csv": "4e878f67bbe8990c3541b4aa47eb38858dbeb090ba33a5b5bea386f6f0a30c83",
+    "data/quantitative_observations.csv": "b1f06955c172276884212989dd6ab36a7ec826c871e47e14d0278fed0f70fda4",
+    "data/domain_state_series.csv": "03a9d46d62f80f4d53c351c2546a27695c5b0d833b1b157f0d80d7f006316c59",
+    "scripts/detect_juncture.py": "e1c1cb25ce7316af7ca51886d646feab5b1af8b32562b4f4536987177bd3217e"
+  },
+  "artifact_sha256": "2c39ee5b4fbd93192ac95927e6a5b9263d4ddb18fc75b39dcf881e36daf43abb",
+  "artifact_manifest": "outputs/juncture_artifact_manifest.json"
+}

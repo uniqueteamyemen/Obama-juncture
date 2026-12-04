@@ -1,6 +1,6 @@
 # Evidence Gate Detailed Report
 
-Generated: 2026-12-03 18:29:17 UTC
+Generated: 2026-12-04 21:55:54 UTC
 
 ## EVT-0001 — event — gate:passed
 - Description: Barack Obama delivered the keynote address at the Democratic National Convention in Boston, Massachusetts.
@@ -61,6 +61,330 @@ Generated: 2026-12-03 18:29:17 UTC
 - Issues: None
 - Blockers: None
 - Advisory warnings: archive snapshot independently screened (overlap=0.875)
+
+## EVT-0006 — event — gate:passed
+- Description: The Harvard Law Review elected Barack H. Obama its 104th president, making him the journal's first Black leader.
+- Source: https://www.thecrimson.com/article/1990/2/6/obama-named-new-law-review-president/
+- Final URL: https://www.thecrimson.com/article/1990/2/6/obama-named-new-law-review-president/
+- Archive URL: https://web.archive.org/web/20251030175945/https://www.thecrimson.com/article/1990/2/6/obama-named-new-law-review-president/
+- Source access: accessible
+- Text overlap: 0.786
+- Evidence profile: {"matched_tokens": ["barack", "black", "elected", "first", "harvard", "its", "journal", "law", "leader", "obama", "review"], "missing_numeric_anchors": ["1990"], "missing_tokens": ["1990", "him", "making"], "phrase_match": "The Harvard Law Review", "source_excerpt": "g support and praise from students and professors, Barack H. Obama was named the 104th president of the Harvard Law Review, becoming the legal journal's first Black leader. The election, which drew national media attention, puts Obama in charge of a staff of 80 which edits and publishes articles by le"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=0.857)
+
+## EVT-0008 — event — gate:passed
+- Description: Barack Obama was elected to the Illinois State Senate from the thirteenth district in 1996.
+- Source: https://www.obamalibrary.gov/obamas/president-barack-obama
+- Final URL: https://www.obamalibrary.gov/obamas/president-barack-obama
+- Archive URL: https://web.archive.org/web/20190823110846/https://www.obamalibrary.gov/obamas/president-barack-obama
+- Source access: accessible
+- Text overlap: 1.0
+- Evidence profile: {"matched_tokens": ["1996", "barack", "district", "elected", "illinois", "obama", "senate", "state", "thirteenth"], "missing_numeric_anchors": [], "missing_tokens": [], "phrase_match": "Obama was elected to the Illinois State", "source_excerpt": "ce and Inheritance detailed his personal history and search for identity. Political Career In 1996, Obama was elected to the Illinois State Senate from the thirteenth district. As a State Senator, he served as Democratic Spokesperson for Public Health and Welfare Committee and Co-Chairman of the Joint Committee on Adm"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=1.000)
+
+## EVT-0011 — event — gate:passed
+- Description: Barack Obama announced his candidacy for President in Springfield, Illinois, on February 10, 2007.
+- Source: https://www.presidency.ucsb.edu/documents/remarks-announcing-candidacy-for-president-springfield-illinois
+- Final URL: https://www.presidency.ucsb.edu/documents/remarks-announcing-candidacy-for-president-springfield-illinois
+- Archive URL: https://web.archive.org/web/20200914143603/https://www.presidency.ucsb.edu/documents/remarks-announcing-candidacy-for-president-springfield-illinois
+- Source access: accessible
+- Text overlap: 0.889
+- Evidence profile: {"matched_tokens": ["10", "2007", "barack", "candidacy", "february", "illinois", "obama", "springfield"], "missing_numeric_anchors": [], "missing_tokens": ["announced"], "phrase_match": "", "source_excerpt": ""}
+- Issues: None
+- Blockers: None
+- Advisory warnings: no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=0.889)
+
+## EVT-0012 — event — gate:passed
+- Description: Barack Obama accepted the Democratic Party's presidential nomination at the Democratic National Convention in Denver.
+- Source: https://www.presidency.ucsb.edu/documents/address-accepting-the-presidential-nomination-the-democratic-national-convention-denver
+- Final URL: https://www.presidency.ucsb.edu/documents/address-accepting-the-presidential-nomination-the-democratic-national-convention-denver
+- Archive URL: https://web.archive.org/web/20190501075137/https://www.presidency.ucsb.edu/documents/address-accepting-the-presidential-nomination-the-democratic-national-convention-denver
+- Source access: accessible
+- Text overlap: 0.9
+- Evidence profile: {"matched_tokens": ["2008", "barack", "convention", "democratic", "denver", "national", "nomination", "obama", "party"], "missing_numeric_anchors": [], "missing_tokens": ["accepted"], "phrase_match": "presidential nomination at the Democratic National Convention", "source_excerpt": "gressional (13) Barack Obama 44th President of the United States: 2009 ‐ 2017 Address Accepting the Presidential Nomination at the Democratic National Convention in Denver: \"The American Promise\" August 28, 2008 To Chairman Dean and my great friend Dick Durbin; and to all my fellow citizens of this great nation; With profound gratitude and"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=0.900)
+
+## EVT-0014 — event — gate:passed
+- Description: President Barack Obama signed the American Recovery and Reinvestment Act on February 17, 2009.
+- Source: https://www.presidency.ucsb.edu/documents/statement-signing-the-american-recovery-and-reinvestment-act-2009
+- Final URL: https://www.presidency.ucsb.edu/documents/statement-signing-the-american-recovery-and-reinvestment-act-2009
+- Archive URL: https://web.archive.org/web/20190502084334/https://www.presidency.ucsb.edu/documents/statement-signing-the-american-recovery-and-reinvestment-act-2009
+- Source access: accessible
+- Text overlap: 1.0
+- Evidence profile: {"matched_tokens": ["17", "2009", "act", "american", "barack", "february", "obama", "recovery", "reinvestment", "signed"], "missing_numeric_anchors": [], "missing_tokens": [], "phrase_match": "the American Recovery and Reinvestment Act", "source_excerpt": "ngressional (13) Barack Obama 44th President of the United States: 2009 ‐ 2017 Statement on Signing the American Recovery and Reinvestment Act of 2009 February 17, 2009 Today I have signed into law H.R. 1, the \"American Recovery and Reinvestment Act of 2009.\" The Act provides a direct fiscal boost to help lift our Nation"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=1.000)
+
+## EVT-0016 — event — gate:passed
+- Description: President Barack Obama nominated Solicitor General Elena Kagan to the Supreme Court on May 10, 2010.
+- Source: https://www.presidency.ucsb.edu/documents/remarks-the-nomination-solicitor-general-elena-kagan-be-supreme-court-associate-justice
+- Final URL: https://www.presidency.ucsb.edu/documents/remarks-the-nomination-solicitor-general-elena-kagan-be-supreme-court-associate-justice
+- Archive URL: https://web.archive.org/web/20210520145932/https://www.presidency.ucsb.edu/documents/remarks-the-nomination-solicitor-general-elena-kagan-be-supreme-court-associate-justice
+- Source access: accessible
+- Text overlap: 0.917
+- Evidence profile: {"matched_tokens": ["10", "2010", "barack", "court", "elena", "general", "kagan", "may", "obama", "solicitor", "supreme"], "missing_numeric_anchors": [], "missing_tokens": ["nominated"], "phrase_match": "Solicitor General Elena Kagan to", "source_excerpt": "nal (13) Barack Obama 44th President of the United States: 2009 ‐ 2017 Remarks on the Nomination of Solicitor General Elena Kagan To Be a Supreme Court Associate Justice May 10, 2010 Thank you very much. Everybody, please have a seat. Good morning, everybody. Of the many responsibilities accorded to a President"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=0.917)
+
+## EVT-0017 — event — gate:passed
+- Description: President Barack Obama signed the Don't Ask, Don't Tell Repeal Act of 2010 on December 22, 2010.
+- Source: https://www.presidency.ucsb.edu/documents/remarks-signing-the-dont-ask-dont-tell-repeal-act-2010
+- Final URL: https://www.presidency.ucsb.edu/documents/remarks-signing-the-dont-ask-dont-tell-repeal-act-2010
+- Archive URL: https://web.archive.org/web/20190503160521/https://www.presidency.ucsb.edu/documents/remarks-signing-the-dont-ask-dont-tell-repeal-act-2010
+- Source access: accessible
+- Text overlap: 1.0
+- Evidence profile: {"matched_tokens": ["2010", "22", "act", "ask", "barack", "december", "don", "obama", "repeal", "signed", "tell"], "missing_numeric_anchors": [], "missing_tokens": [], "phrase_match": "t Tell Repeal Act of", "source_excerpt": "Barack Obama 44th President of the United States: 2009 ‐ 2017 Remarks on Signing the Don't Ask, Don't Tell Repeal Act of 2010 December 22, 2010 The President. Thank you, thank you, thank you. You know, I am just overwhelmed. This is a very good day. And I want to thank all of you, especially the peo"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=1.000)
+
+## EVT-0019 — event — gate:passed
+- Description: Barack Obama was re-elected President of the United States in the 2012 general election.
+- Source: https://www.archives.gov/electoral-college/2012
+- Final URL: https://www.archives.gov/electoral-college/2012
+- Archive URL: https://web.archive.org/web/20200728061455/https://www.archives.gov/electoral-college/2012
+- Source access: accessible
+- Text overlap: 0.833
+- Evidence profile: {"matched_tokens": ["2012", "barack", "election", "general", "obama"], "missing_numeric_anchors": [], "missing_tokens": ["re-elected"], "phrase_match": "", "source_excerpt": ""}
+- Issues: None
+- Blockers: None
+- Advisory warnings: no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=0.667)
+
+## EVT-0020 — event — gate:passed
+- Description: Barack Obama accepted the Democratic presidential nomination at the 2012 Democratic National Convention in Charlotte.
+- Source: https://www.presidency.ucsb.edu/documents/remarks-accepting-the-presidential-nomination-the-democratic-national-convention-charlotte
+- Final URL: https://www.presidency.ucsb.edu/documents/remarks-accepting-the-presidential-nomination-the-democratic-national-convention-charlotte
+- Archive URL: https://web.archive.org/web/20190501074943/https://www.presidency.ucsb.edu/documents/remarks-accepting-the-presidential-nomination-the-democratic-national-convention-charlotte
+- Source access: accessible
+- Text overlap: 0.889
+- Evidence profile: {"matched_tokens": ["2012", "barack", "charlotte", "convention", "democratic", "national", "nomination", "obama"], "missing_numeric_anchors": [], "missing_tokens": ["accepted"], "phrase_match": "presidential nomination at the Democratic National Convention", "source_excerpt": "gressional (13) Barack Obama 44th President of the United States: 2009 ‐ 2017 Remarks Accepting the Presidential Nomination at the Democratic National Convention in Charlotte, North Carolina September 06, 2012 The First Lady. Thank you so much. Tonight I am so thrilled and so honored and so proud to introduce the love of my life, the fathe"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=0.889)
+
+## EVT-0022 — event — gate:passed
+- Description: President Barack Obama delivered an address to the nation on Syria from the White House on September 10, 2013.
+- Source: https://www.presidency.ucsb.edu/documents/remarks-the-situation-syria-0
+- Final URL: https://www.presidency.ucsb.edu/documents/remarks-the-situation-syria-0
+- Archive URL: https://web.archive.org/web/20210928065951/https://www.presidency.ucsb.edu/documents/remarks-the-situation-syria-0
+- Source access: accessible
+- Text overlap: 0.727
+- Evidence profile: {"matched_tokens": ["10", "2013", "barack", "house", "nation", "obama", "syria", "white"], "missing_numeric_anchors": [], "missing_tokens": ["address", "delivered", "september"], "phrase_match": "", "source_excerpt": ""}
+- Issues: None
+- Blockers: None
+- Advisory warnings: no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=0.818)
+
+## EVT-0023 — event — gate:passed
+- Description: President Barack Obama announced changes to United States policy toward Cuba and steps to begin normalizing relations on December 17, 2014.
+- Source: https://www.presidency.ucsb.edu/documents/address-the-nation-united-states-policy-toward-cuba
+- Final URL: https://www.presidency.ucsb.edu/documents/address-the-nation-united-states-policy-toward-cuba
+- Archive URL: https://web.archive.org/web/20190501150047/https://www.presidency.ucsb.edu/documents/address-the-nation-united-states-policy-toward-cuba
+- Source access: accessible
+- Text overlap: 0.857
+- Evidence profile: {"matched_tokens": ["17", "2014", "barack", "begin", "changes", "cuba", "december", "obama", "policy", "relations", "steps", "toward"], "missing_numeric_anchors": [], "missing_tokens": ["announced", "normalizing"], "phrase_match": "United States policy toward Cuba", "source_excerpt": "ssional (13) Barack Obama 44th President of the United States: 2009 ‐ 2017 Address to the Nation on United States Policy Toward Cuba December 17, 2014 Good afternoon. Today the United States of America is changing its relationship with the people of Cuba. In the most significant changes in our policy in more th"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=0.857)
+
+## EVT-0024 — event — gate:passed
+- Description: President Barack Obama announced the nuclear agreement reached by the United States and international partners with Iran on July 14, 2015.
+- Source: https://obamawhitehouse.archives.gov/the-press-office/2015/07/14/statement-president-iran/
+- Final URL: https://obamawhitehouse.archives.gov/the-press-office/2015/07/14/statement-president-iran/
+- Archive URL: https://web.archive.org/web/20170121083741/https://obamawhitehouse.archives.gov/the-press-office/2015/07/14/statement-president-iran
+- Source access: accessible
+- Text overlap: 0.917
+- Evidence profile: {"matched_tokens": ["14", "2015", "agreement", "barack", "international", "iran", "july", "nuclear", "obama", "partners", "reached"], "missing_numeric_anchors": [], "missing_tokens": ["announced"], "phrase_match": "", "source_excerpt": ""}
+- Issues: None
+- Blockers: None
+- Advisory warnings: no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=0.917)
+
+## EVT-0025 — event — gate:passed
+- Description: President Barack Obama announced the conclusion of the Paris Climate Agreement on December 12, 2015.
+- Source: https://www.presidency.ucsb.edu/documents/remarks-the-adoption-the-united-nations-framework-convention-climate-change-paris
+- Final URL: https://www.presidency.ucsb.edu/documents/remarks-the-adoption-the-united-nations-framework-convention-climate-change-paris
+- Archive URL: https://web.archive.org/web/20230902090848/https://www.presidency.ucsb.edu/documents/remarks-the-adoption-the-united-nations-framework-convention-climate-change-paris
+- Source access: accessible
+- Text overlap: 0.8
+- Evidence profile: {"matched_tokens": ["12", "2015", "agreement", "barack", "climate", "december", "obama", "paris"], "missing_numeric_anchors": [], "missing_tokens": ["announced", "conclusion"], "phrase_match": "", "source_excerpt": ""}
+- Issues: None
+- Blockers: None
+- Advisory warnings: no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=0.800)
+
+## EVT-0026 — event — gate:passed
+- Description: President Barack Obama delivered remarks to United States Embassy personnel and their families in Havana during his March 2016 visit to Cuba.
+- Source: https://www.presidency.ucsb.edu/documents/remarks-united-states-embassy-personnel-and-their-families-havana-cuba
+- Final URL: https://www.presidency.ucsb.edu/documents/remarks-united-states-embassy-personnel-and-their-families-havana-cuba
+- Archive URL: https://web.archive.org/web/20210928070040/https://www.presidency.ucsb.edu/documents/remarks-united-states-embassy-personnel-and-their-families-havana-cuba
+- Source access: accessible
+- Text overlap: 0.917
+- Evidence profile: {"matched_tokens": ["2016", "barack", "cuba", "embassy", "families", "havana", "march", "obama", "personnel", "remarks", "visit"], "missing_numeric_anchors": [], "missing_tokens": ["delivered"], "phrase_match": "remarks to United States Embassy personnel and", "source_excerpt": "on Documents (744) Congressional (13) Barack Obama 44th President of the United States: 2009 ‐ 2017 Remarks to United States Embassy Personnel and Their Families in Havana, Cuba March 20, 2016 The President. Thank you. Muchas gracias. Hello! Well, it's so good to see everybody. Thank you. Hello, everybody. Audience members."}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=0.917)
+
+## EVT-0027 — event — gate:passed
+- Description: President Barack Obama announced Merrick Garland as his nominee for the Supreme Court on March 16, 2016.
+- Source: https://obamawhitehouse.archives.gov/node/352586
+- Final URL: https://obamawhitehouse.archives.gov/node/352586
+- Archive URL: https://web.archive.org/web/20250328012053/https://obamawhitehouse.archives.gov/node/352586
+- Source access: accessible
+- Text overlap: 0.909
+- Evidence profile: {"matched_tokens": ["16", "2016", "barack", "court", "garland", "march", "merrick", "nominee", "obama", "supreme"], "missing_numeric_anchors": [], "missing_tokens": ["announced"], "phrase_match": "", "source_excerpt": ""}
+- Issues: None
+- Blockers: None
+- Advisory warnings: no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=0.909)
+
+## EVT-0028 — event — gate:passed
+- Description: President Barack Obama delivered his Farewell Address in Chicago on January 10, 2017.
+- Source: https://www.presidency.ucsb.edu/documents/farewell-address-the-nation-from-chicago-illinois
+- Final URL: https://www.presidency.ucsb.edu/documents/farewell-address-the-nation-from-chicago-illinois
+- Archive URL: https://web.archive.org/web/20181124124813/https://www.presidency.ucsb.edu/documents/farewell-address-the-nation-from-chicago-illinois
+- Source access: accessible
+- Text overlap: 0.889
+- Evidence profile: {"matched_tokens": ["10", "2017", "address", "barack", "chicago", "farewell", "january", "obama"], "missing_numeric_anchors": [], "missing_tokens": ["delivered"], "phrase_match": "", "source_excerpt": ""}
+- Issues: None
+- Blockers: None
+- Advisory warnings: no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=0.889)
+
+## EVT-0029 — event — gate:passed
+- Description: Barack Obama's presidency ended on January 20, 2017, as Donald Trump became the 45th President of the United States.
+- Source: https://www.archives.gov/research/census/presidents
+- Final URL: https://www.archives.gov/research/census/presidents
+- Archive URL: https://web.archive.org/web/20261201035831/https://www.archives.gov/research/census/presidents
+- Source access: accessible
+- Text overlap: 0.7
+- Evidence profile: {"matched_tokens": ["20", "2017", "barack", "donald", "january", "obama", "trump"], "missing_numeric_anchors": [], "missing_tokens": ["became", "ended", "presidency"], "phrase_match": "", "source_excerpt": ""}
+- Issues: None
+- Blockers: None
+- Advisory warnings: no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=0.700)
+
+## EVT-0030 — event — gate:passed
+- Description: Barack Obama's presidential memoir A Promised Land was published by Crown on November 17, 2020.
+- Source: https://www.penguinrandomhouse.com/books/562882/a-promised-land-by-barack-obama/9781524763183/
+- Final URL: https://www.penguinrandomhouse.com/books/562882/a-promised-land-by-barack-obama/9781524763183/
+- Archive URL: https://web.archive.org/web/20210330021030/https://www.penguinrandomhouse.com/books/562882/a-promised-land-by-barack-obama/9781524763183
+- Source access: accessible
+- Text overlap: 1.0
+- Evidence profile: {"matched_tokens": ["17", "2020", "barack", "crown", "land", "memoir", "november", "obama", "promised", "published"], "missing_numeric_anchors": [], "missing_tokens": [], "phrase_match": "memoir A Promised Land", "source_excerpt": "ident is one of the best writers ever to serve in that office.” — The Economist “Barack Obama’s new memoir A Promised Land is unlike any other presidential autobiography from the past—or, likely, future. Yes, it provides a historical account of his time in office and explicates the policy objectives o"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=0.900)
+
+## EVT-0031 — event — gate:passed
+- Description: Barack Obama spoke at the grand opening ceremony of the Obama Presidential Center in Chicago on June 18, 2026.
+- Source: https://www.obama.org/visit/grand-opening/livestream
+- Final URL: https://www.obama.org/visit/grand-opening/livestream
+- Archive URL: https://web.archive.org/web/20261203192147/https://www.obama.org/visit/grand-opening/livestream
+- Source access: accessible
+- Text overlap: 1.0
+- Evidence profile: {"matched_tokens": ["18", "2026", "barack", "center", "ceremony", "chicago", "grand", "june", "obama", "opening", "spoke"], "missing_numeric_anchors": [], "missing_tokens": [], "phrase_match": "at the grand opening ceremony of the", "source_excerpt": "ma spoke about our shared American values and our collective responsibility to strengthen democracy at the Grand Opening Ceremony of the Obama Presidential Center. Mrs. Obama In electrifying remarks at the Grand Opening Ceremony of the Obama Presidential Center, Mrs. Obama called on all of us choose hope. Musical P"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=1.000)
+
+## EVT-0035 — event — gate:passed
+- Description: Barack Obama won the Democratic primary for the 2004 Illinois U.S. Senate election on March 16, 2004 with 52.77 percent of the vote (655,923 votes).
+- Source: https://www.elections.il.gov/ElectionOperations/ElectionVoteTotals.aspx?ID=oYoa3FYF460%3D&OfficeType=LpWf6lpbWOfBN3kEuxRi3A%3D%3D
+- Final URL: https://www.elections.il.gov/ElectionOperations/ElectionVoteTotals.aspx?ID=oYoa3FYF460%3D&OfficeType=LpWf6lpbWOfBN3kEuxRi3A%3D%3D
+- Archive URL: https://web.archive.org/web/20261203200115/https://www.elections.il.gov/ElectionOperations/ElectionVoteTotals.aspx?ID=oYoa3FYF460%3D&OfficeType=LpWf6lpbWOfBN3kEuxRi3A%3D%3D
+- Source access: accessible
+- Text overlap: 0.889
+- Evidence profile: {"matched_tokens": ["16", "2004", "52", "655", "77", "923", "barack", "democratic", "election", "illinois", "obama", "percent", "primary", "senate", "vote", "votes"], "missing_numeric_anchors": [], "missing_tokens": ["march", "won"], "phrase_match": "", "source_excerpt": ""}
+- Issues: None
+- Blockers: None
+- Advisory warnings: no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=0.889)
+
+## EVT-0036 — event — gate:passed
+- Description: Senator Barack Obama introduced S.2259, the Congressional Ethics Enforcement Commission Act of 2006, in the United States Senate.
+- Source: https://www.govinfo.gov/app/details/BILLS-109s2259is
+- Final URL: https://www.govinfo.gov/app/details/BILLS-109s2259is
+- Archive URL: https://web.archive.org/web/20260723173402/https://www.govinfo.gov/app/details/BILLS-109s2259is/
+- Source access: accessible
+- Text overlap: 0.917
+- Evidence profile: {"matched_tokens": ["2006", "2259", "act", "barack", "commission", "congressional", "enforcement", "ethics", "introduced", "obama", "senate"], "missing_numeric_anchors": [], "missing_tokens": ["senator"], "phrase_match": "Congressional Ethics Enforcement Commission Act of", "source_excerpt": "PREMIS ZIP Actions Toggle Actions section Browse Congressional Bills Help CGP Record S. 2259 (IS) - Congressional Ethics Enforcement Commission Act of 2006 Summary Related Documents Category Bills and Statutes Collection Congressional Bills SuDoc Class Number Y 1.6: Y 1.4/1: Congress Number 109th Congress Congress Session 2nd Se"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=0.917)
+
+## EVT-0037 — event — gate:passed
+- Description: Senator Barack Obama introduced S.2261, the Transparency and Integrity in Earmarks Act of 2006, in the United States Senate.
+- Source: https://www.govinfo.gov/app/details/BILLS-109s2261is
+- Final URL: https://www.govinfo.gov/app/details/BILLS-109s2261is
+- Archive URL: https://web.archive.org/web/20261203194601/https://www.govinfo.gov/app/details/BILLS-109s2261is
+- Source access: accessible
+- Text overlap: 0.909
+- Evidence profile: {"matched_tokens": ["2006", "2261", "act", "barack", "earmarks", "integrity", "introduced", "obama", "senate", "transparency"], "missing_numeric_anchors": [], "missing_tokens": ["senator"], "phrase_match": "Transparency and Integrity in Earmarks Act of", "source_excerpt": "PREMIS ZIP Actions Toggle Actions section Browse Congressional Bills Help CGP Record S. 2261 (IS) - Transparency and Integrity in Earmarks Act of 2006 Summary Related Documents Category Bills and Statutes Collection Congressional Bills SuDoc Class Number Y 1.6: Y 1.4/1: Congress Number 109th Congress Congress Session 2nd Se"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=0.909)
+
+## EVT-0038 — event — gate:passed
+- Description: Senator Barack Obama voted Nay on Senate passage of S.Con.Res.83 on March 16, 2006.
+- Source: https://www.senate.gov/legislative/LIS/roll_call_votes/vote1092/vote_109_2_00074.htm?congress=109&session=2&vote=00074
+- Final URL: https://www.senate.gov/legislative/LIS/roll_call_votes/vote1092/vote_109_2_00074.htm?congress=109&session=2&vote=00074
+- Archive URL: https://web.archive.org/web/20261203192414/https://www.senate.gov/legislative/LIS/roll_call_votes/vote1092/vote_109_2_00074.htm?congress=109&session=2&vote=00074
+- Source access: accessible
+- Text overlap: 0.846
+- Evidence profile: {"matched_tokens": ["16", "2006", "83", "con", "march", "nay", "obama", "passage", "res", "senate", "senator"], "missing_numeric_anchors": [], "missing_tokens": ["barack", "voted"], "phrase_match": "", "source_excerpt": ""}
+- Issues: None
+- Blockers: None
+- Advisory warnings: no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=0.846)
+
+## EVT-0039 — event — gate:passed
+- Description: Senator Barack Obama voted Nay on the Kerry Amendment No. 4442 to S.2766, which proposed redeployment of United States armed forces from Iraq.
+- Source: https://www.senate.gov/legislative/LIS/roll_call_votes/vote1092/vote_109_2_00181.htm
+- Final URL: https://www.senate.gov/legislative/LIS/roll_call_votes/vote1092/vote_109_2_00181.htm
+- Archive URL: https://web.archive.org/web/20260922194545/https://www.senate.gov/legislative/LIS/roll_call_votes/vote1092/vote_109_2_00181.htm
+- Source access: accessible
+- Text overlap: 0.75
+- Evidence profile: {"matched_tokens": ["2006", "2766", "4442", "amendment", "armed", "forces", "iraq", "kerry", "nay", "obama", "redeployment", "senator"], "missing_numeric_anchors": [], "missing_tokens": ["barack", "proposed", "voted", "which"], "phrase_match": "redeployment of United States armed forces from", "source_excerpt": "arner National Defense Authorization Act for Fiscal Year 2007) Statement of Purpose: To require the redeployment of United States Armed Forces from Iraq in order to further a political solution in Iraq, encourage the people of Iraq to provide for their own security, and achieve victory in the war on terror. Vote Counts: YEAs"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=0.750)
+
+## EVT-0040 — event — gate:passed
+- Description: Senator Barack Obama voted Yea on passage of the Secure Fence Act of 2006, H.R.6061, in the United States Senate.
+- Source: https://www.senate.gov/legislative/LIS/roll_call_votes/vote1092/vote_109_2_00262.htm
+- Final URL: https://www.senate.gov/legislative/LIS/roll_call_votes/vote1092/vote_109_2_00262.htm
+- Archive URL: https://web.archive.org/web/20261119213634/https://www.senate.gov/legislative/LIS/roll_call_votes/vote1092/vote_109_2_00262.htm
+- Source access: accessible
+- Text overlap: 0.833
+- Evidence profile: {"matched_tokens": ["2006", "6061", "act", "fence", "obama", "passage", "secure", "senate", "senator", "yea"], "missing_numeric_anchors": [], "missing_tokens": ["barack", "voted"], "phrase_match": "Secure Fence Act of", "source_excerpt": "r 29, 2006, 09:30 PM Required For Majority: 1/2 Vote Result: Bill Passed Measure Number: H.R. 6061 (Secure Fence Act of 2006 ) Measure Title: A bill to establish operational control over the international land and maritime borders of the United States. Vote Counts: YEAs 80 NAYs 19 Not Voting 1 *Inf"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=0.833)
+
+## EVT-0041 — event — gate:passed
+- Description: Barack Obama's book The Audacity of Hope was published in October 2006.
+- Source: https://www.penguinrandomhouse.com/books/123913/the-audacity-of-hope-by-barack-obama/9780307237699/
+- Final URL: https://www.penguinrandomhouse.com/books/123913/the-audacity-of-hope-by-barack-obama/9780307237699/
+- Archive URL: https://web.archive.org/web/20200407140957/https://www.penguinrandomhouse.com/books/123913/the-audacity-of-hope-by-barack-obama/9780307237699
+- Source access: accessible
+- Text overlap: 0.875
+- Evidence profile: {"matched_tokens": ["2006", "audacity", "barack", "book", "hope", "obama", "published"], "missing_numeric_anchors": [], "missing_tokens": ["october"], "phrase_match": "", "source_excerpt": ""}
+- Issues: None
+- Blockers: None
+- Advisory warnings: no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=0.875)
+
+## EVT-0042 — event — gate:passed
+- Description: Senator Barack Obama voted Yea on the Senate motion to instruct the Sergeant at Arms concerning H.R.5385, the Military Construction and Veterans Affairs Appropriations Act for 2007.
+- Source: https://www.senate.gov/legislative/LIS/roll_call_votes/vote1092/vote_109_2_00264.htm
+- Final URL: https://www.senate.gov/legislative/LIS/roll_call_votes/vote1092/vote_109_2_00264.htm
+- Archive URL: https://web.archive.org/web/20260113061943/https://www.senate.gov/legislative/LIS/roll_call_votes/vote1092/vote_109_2_00264.htm
+- Source access: accessible
+- Text overlap: 0.8
+- Evidence profile: {"matched_tokens": ["2006", "2007", "5385", "act", "affairs", "appropriations", "arms", "construction", "instruct", "military", "motion", "obama", "senate", "senator", "veterans", "yea"], "missing_numeric_anchors": [], "missing_tokens": ["barack", "concerning", "sergeant", "voted"], "phrase_match": "Military Construction and Veterans Affairs", "source_excerpt": "2006, 05:06 PM Required For Majority: 1/2 Vote Result: Motion Agreed to Measure Number: H.R. 5385 (Military Construction and Veterans Affairs and Related Agencies Appropriations Act, 2007 ) Measure Title: An act making appropriations for Military Construction and Veterans Affairs, and Related Agencies for the fiscal yea"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=0.850)
 
 ## Scope
 This is deterministic source screening, not historical adjudication. Human review and independent corroboration remain separate.
