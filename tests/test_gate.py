@@ -189,34 +189,15 @@ class GateTests(unittest.TestCase):
 
     def test_archive_url_must_point_to_the_same_source(self):
         row = self.event()
-        self.assertTrue(gate.archive_snapshot_matches(row["source_url"], row["source_archive_url"]))
+        archived_url = row["source_archive_url"]
+        self.assertTrue(gate.archive_snapshot_matches(row["source_url"], archived_url))
         self.assertFalse(gate.archive_snapshot_matches(
             row["source_url"],
             "https://web.archive.org/web/20200101000000/https://example.org/different-source",
         ))
 
-    def test_missing_archive_blocks_event_pass(self):
-        row = self.event()
-        row["source_archive_url"] = ""
-        body = "Voters elected Barack Obama as President in the 2008 general election."
-        with patch.object(gate, "fetch_source", return_value=("accessible", body, "", row["source_url"])):
-            result = gate.inspect_event(row, self.primary_registry())
-        self.assertEqual(result.status, "gate:flagged")
-        self.assertTrue(any("archive snapshot missing" in item for item in result.blockers))
-
-        # An accessible live source still cannot pass while its required archive is unavailable.
-        row = self.event()
-        body = "Voters elected Barack Obama as President in the 2008 general election. 2008 Electoral College results."
-        def unavailable_archive(url, *args, **kwargs):
-            if url == row["source_archive_url"]:
-                return "unavailable", "", "HTTP 404: Not Found", row["source_archive_url"]
-            return "accessible", body, "", row["source_url"]
-        with patch.object(gate, "fetch_source", side_effect=unavailable_archive):
-            unavailable = gate.inspect_event(row, self.primary_registry())
-        self.assertEqual(unavailable.status, "gate:flagged")
-        self.assertTrue(any("archive_snapshot_unavailable" in item for item in unavailable.blockers))
-
-    def test_archive_retries_transient_network_errors_but_not_http_errors(self):
+        # Wayback retries transport/TLS exceptions with the extended budget,
+        # but an HTTP 404 is a definitive archive failure and is not retried.
         from email.message import Message
 
         class FakeResponse:
@@ -225,12 +206,11 @@ class GateTests(unittest.TestCase):
             headers.set_type("text/html")
             def __enter__(self): return self
             def __exit__(self, *args): return False
-            def geturl(self):
-                return "https://web.archive.org/web/20200101000000/https://example.org/source"
+            def geturl(self): return archived_url
             def read(self, size=-1):
-                return b"<html><body>Accessible archived source evidence with enough text to pass extraction checks.</body></html>"
+                return (b"<html><body>This archived source contains independently verifiable "
+                        b"historical evidence and enough visible text for the archive extraction contract.</body></html>")
 
-        archived_url = "https://web.archive.org/web/20200101000000/https://example.org/source"
         gate.fetch_source.cache_clear()
         attempts = []
         def network_then_success(*args, **kwargs):
@@ -255,6 +235,27 @@ class GateTests(unittest.TestCase):
         self.assertEqual(len(attempts), 1)
         self.assertIn("404", detail)
         gate.fetch_source.cache_clear()
+
+    def test_missing_archive_blocks_event_pass(self):
+        row = self.event()
+        row["source_archive_url"] = ""
+        body = "Voters elected Barack Obama as President in the 2008 general election."
+        with patch.object(gate, "fetch_source", return_value=("accessible", body, "", row["source_url"])):
+            result = gate.inspect_event(row, self.primary_registry())
+        self.assertEqual(result.status, "gate:flagged")
+        self.assertTrue(any("archive snapshot missing" in item for item in result.blockers))
+
+        # An accessible live source still cannot pass while its required archive is unavailable.
+        row = self.event()
+        body = "Voters elected Barack Obama as President in the 2008 general election. 2008 Electoral College results."
+        def unavailable_archive(url, *args, **kwargs):
+            if url == row["source_archive_url"]:
+                return "unavailable", "", "HTTP 404: Not Found", row["source_archive_url"]
+            return "accessible", body, "", row["source_url"]
+        with patch.object(gate, "fetch_source", side_effect=unavailable_archive):
+            unavailable = gate.inspect_event(row, self.primary_registry())
+        self.assertEqual(unavailable.status, "gate:flagged")
+        self.assertTrue(any("archive_snapshot_unavailable" in item for item in unavailable.blockers))
 
     def test_csv_overflow_columns_are_rejected(self):
         row = self.event()
