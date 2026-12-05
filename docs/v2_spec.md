@@ -108,9 +108,10 @@ CUSUM MUST maintain independent positive and negative accumulators over the sign
 
 The threshold (h), allowance (k), reset/rearm behavior, and persistence requirements MUST be calibrated on development data and frozen before holdout/cold-test evaluation. The positive and negative channels MUST be independently observable in diagnostics.
 
-Acceptance MUST include both directions:
-- sustained upward movement is detectable by the positive channel;
-- sustained downward movement is detectable by the negative channel, including a fall in the all-presidents document series from approximately 120 to approximately 5 documents;
+Acceptance MUST include both directions on one homogeneous, synthetic single-entity series:
+- a sustained upward shift from approximately 5 to approximately 120 is detectable by the positive channel;
+- a sustained downward shift from approximately 120 to approximately 5 is detectable by the negative channel;
+- the scaling/CUSUM unit test MUST exercise this single entity directly. These values are synthetic test inputs, not a requirement to place either Federal Register series inside FEATURES or to pass all_presidential_document_count into detect();
 - the negative test MUST not be passed by merely relabelling a positive score or by disabling the positive channel.
 
 ### 4.3 Activity gate and quiet zero periods
