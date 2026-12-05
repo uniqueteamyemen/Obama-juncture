@@ -270,14 +270,9 @@ def slope_delta(history):
         return sum((i-m)*(v-med(xs)) for i,v in enumerate(xs))/den if den else 0.0
     return slope(b)-slope(a)
 
-def row_has_new_signal(row,previous):
-    if int(row.get("event_count",0) or 0)>0: return True
-    if previous is None: return False
-    for feature in EVENT_FEATURES:
-        current=feature_value(row,feature); old=feature_value(previous,feature)
-        if current is None and old is None: continue
-        if current is None or old is None or abs(current-old)>1e-12: return True
-    return False
+def row_has_new_signal(row,previous=None):
+    """Only a quarter containing an admitted event can activate the event-only engine."""
+    return int(row.get("event_count",0) or 0)>0
 
 def classify_signal(anomaly,detector_hits):
     hits=int(detector_hits)
@@ -307,27 +302,35 @@ def detect(rows,model=None):
 
         ph_positive_hit=False; ph_negative_hit=False
         cusum_positive_hit=False; cusum_negative_hit=False
+        centered=None
         if active and signed_composite is not None:
             baseline=statistics.mean(signed_composites) if signed_composites else 0.0
             centered=signed_composite-baseline
             ph_positive=max(0.0,ph_positive+centered-0.15)
             ph_negative=max(0.0,ph_negative-centered-0.15)
-            ph_positive_hit=ph_positive>4.0 and ph_positive>1.5
-            ph_negative_hit=ph_negative>4.0 and ph_negative>1.5
-            state=two_sided_cusum([signed_composite],k=0.5,h=5.0,
+            ph_positive_hit=bool(centered>0 and ph_positive>4.0)
+            ph_negative_hit=bool(centered<0 and ph_negative>4.0)
+            state=two_sided_cusum([centered],k=0.5,h=5.0,
                                   initial_c_plus=c_plus,initial_c_minus=c_minus)[-1]
             c_plus=state["C_plus"]; c_minus=state["C_minus"]
-            cusum_positive_hit=bool(state["positive_hit"])
-            cusum_negative_hit=bool(state["negative_hit"])
+            cusum_positive_hit=bool(centered>0 and state["positive_hit"])
+            cusum_negative_hit=bool(centered<0 and state["negative_hit"])
+        else:
+            # An inactive quarter breaks the event sequence; old detector memory cannot fire later.
+            ph_positive=0.0; ph_negative=0.0
+            c_plus=0.0; c_minus=0.0
         ph_hit=ph_positive_hit or ph_negative_hit
         cusum_hit=cusum_positive_hit or cusum_negative_hit
 
         past_slopes=[abs(value) for value in slope_history]
-        slope_delta_value=slope_delta([float(item["event_density"]) for item in rows[:index]])
+        slope_delta_value=slope_delta([float(item["event_density"]) for item in rows[:index+1]])
         slope_threshold=quantile(past_slopes,0.95) if len(past_slopes)>=8 else None
-        slope_hit=bool(active and slope_delta_value is not None and slope_threshold is not None
-                       and abs(slope_delta_value)>max(slope_threshold,0.02))
-        if slope_delta_value is not None: slope_history.append(slope_delta_value)
+        slope_positive_hit=bool(active and slope_delta_value is not None and slope_threshold is not None
+                                and slope_delta_value>max(slope_threshold,0.02))
+        slope_negative_hit=bool(active and slope_delta_value is not None and slope_threshold is not None
+                                and slope_delta_value<-max(slope_threshold,0.02))
+        slope_hit=slope_positive_hit or slope_negative_hit
+        if active and slope_delta_value is not None: slope_history.append(slope_delta_value)
 
         hits=int(ph_hit)+int(cusum_hit)+int(slope_hit)
         label=classify_signal(anomaly,hits)
@@ -336,6 +339,7 @@ def detect(rows,model=None):
             "quarter":row["quarter"],"event_count":row["event_count"],
             "composite_score":"" if absolute_composite is None else round(absolute_composite,6),
             "signed_composite":"" if signed_composite is None else round(signed_composite,6),
+            "centered_composite":"" if centered is None else round(centered,6),
             "past_median":"" if past_median is None else round(past_median,6),
             "past_q95_threshold":"" if threshold is None else round(threshold,6),
             "page_hinkley":int(ph_hit),
@@ -346,6 +350,8 @@ def detect(rows,model=None):
             "cusum_negative_hit":int(cusum_negative_hit),
             "C_plus":round(c_plus,6),"C_minus":round(c_minus,6),
             "l1_slope_break":int(slope_hit),
+            "l1_slope_positive_hit":int(slope_positive_hit),
+            "l1_slope_negative_hit":int(slope_negative_hit),
             "l1_slope_delta":"" if slope_delta_value is None else round(slope_delta_value,6),
             "anomaly":int(anomaly),"detector_hits":hits,"classification":label,
             "learned_rule_score":round(rule_score,6),"learned_rule_hit":int(rule_hit),

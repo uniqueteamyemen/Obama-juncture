@@ -89,13 +89,8 @@ def build_rows(documents,extracted_at=None):
                 f"{type(president_value).__name__}"
             )
         if not president: raise RuntimeError(f"Federal Register document {document_id} missing president attribution")
-        identity=(president_identifier,president,published.isoformat())
-        if document_id in seen:
-            if seen[document_id]!=identity:
-                raise RuntimeError(f"Conflicting duplicate Federal Register document number: {document_id}")
-            continue
-        seen[document_id]=identity
-        rows.append({
+        identity=(president_identifier,president)
+        candidate={
             "document_id":document_id,"president":president,
             "president_identifier":president_identifier,
             "publication_date":published.isoformat(),
@@ -104,7 +99,17 @@ def build_rows(documents,extracted_at=None):
             "source_url":(doc.get("html_url") or SOURCE_URL).strip(),
             "source_id":SOURCE_ID,"query_start":START.isoformat(),
             "query_end":END.isoformat(),"extracted_at":extracted_at,
-        })
+        }
+        if document_id in seen:
+            previous_identity,previous_index=seen[document_id]
+            if previous_identity!=identity:
+                raise RuntimeError(f"Conflicting duplicate Federal Register document number: {document_id}")
+            previous_date=date.fromisoformat(rows[previous_index]["publication_date"])
+            if published<previous_date:
+                rows[previous_index]=candidate
+            continue
+        seen[document_id]=(identity,len(rows))
+        rows.append(candidate)
     rows.sort(key=lambda row:(row["publication_date"],row["document_id"]))
     if not rows:
         raise RuntimeError("Federal Register returned no Presidential Documents; refusing an empty successful benchmark.")

@@ -34,6 +34,24 @@ class JunctureTests(unittest.TestCase):
   parsed=fetcher.build_rows(api_records,extracted_at="2026-12-05T00:00:00+00:00")
   self.assertEqual({row["president"] for row in parsed},{"Barack Obama"})
   self.assertEqual({row["president_identifier"] for row in parsed},{"","barack-obama"})
+  duplicate_records=[
+   {"document_number":"DUP-01","publication_date":"2010-02-03",
+    "president":{"identifier":"barack-obama","name":"Barack Obama"},
+    "subtype":"Notice","title":"Later copy","html_url":"https://example.test/later"},
+   {"document_number":"DUP-01","publication_date":"2010-02-01",
+    "president":{"identifier":"barack-obama","name":"Barack Obama"},
+    "subtype":"Executive Order","title":"Earliest copy","html_url":"https://example.test/earliest"}]
+  deduplicated=fetcher.build_rows(duplicate_records,extracted_at="2026-12-05T00:00:00+00:00")
+  self.assertEqual(len(deduplicated),1)
+  self.assertEqual(deduplicated[0]["publication_date"],"2010-02-01")
+  self.assertEqual(deduplicated[0]["title"],"Earliest copy")
+  conflicting_records=[
+   {"document_number":"DUP-02","publication_date":"2010-02-01",
+    "president":{"identifier":"barack-obama","name":"Barack Obama"}},
+   {"document_number":"DUP-02","publication_date":"2010-02-02",
+    "president":{"identifier":"donald-trump","name":"Donald Trump"}}]
+  with self.assertRaisesRegex(RuntimeError,"Conflicting duplicate"):
+   fetcher.build_rows(conflicting_records,extracted_at="2026-12-05T00:00:00+00:00")
   documents=j.read_csv(ROOT/"data"/"presidential_documents.csv")
   self.assertGreater(len(documents),0)
   self.assertEqual(len({r["document_id"] for r in documents}),len(documents))
@@ -100,7 +118,23 @@ class JunctureTests(unittest.TestCase):
   self.assertEqual(zero["classification"],"normal")
   self.assertEqual(zero["page_hinkley"],0)
   self.assertEqual(zero["cusum"],0)
+  self.assertEqual(zero["C_plus"],0.0)
+  self.assertEqual(zero["C_minus"],0.0)
+  self.assertEqual(zero["l1_slope_break"],0)
   self.assertEqual(zero["learned_rule_hit"],0)
+  zero_rows=[s for s in signals if int(s["event_count"])==0]
+  self.assertTrue(all(s["classification"]=="normal" and s["signal_active"]==0
+   and s["page_hinkley"]==0 and s["cusum"]==0 and s["l1_slope_break"]==0
+   and s["learned_rule_hit"]==0 and s["C_plus"]==0.0 and s["C_minus"]==0.0
+   for s in zero_rows))
+  self.assertTrue(all(
+   (not s["page_hinkley_positive"] or float(s["centered_composite"])>0)
+   and (not s["page_hinkley_negative"] or float(s["centered_composite"])<0)
+   and (not s["cusum_positive_hit"] or float(s["centered_composite"])>0)
+   and (not s["cusum_negative_hit"] or float(s["centered_composite"])<0)
+   and (not s["l1_slope_positive_hit"] or float(s["l1_slope_delta"])>0)
+   and (not s["l1_slope_negative_hit"] or float(s["l1_slope_delta"])<0)
+   for s in signals))
   self.assertTrue(all(s["classification"]=="normal" for s in signals
    if int(s["event_count"])==0 and int(s["signal_active"])==0))
   anchor=[{"anchor_id":"z","anchor_type":"cold_test","quarter":rows[10]["quarter"]}]
