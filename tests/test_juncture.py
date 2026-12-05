@@ -24,28 +24,32 @@ class JunctureTests(unittest.TestCase):
   self.assertGreater(score,0)
   self.assertLess(score,2.0)
   self.assertAlmostEqual(j.robust_scale([0.0]*20,"event_density"),1/13/1.4826)
- def test_quantitative_series_is_complete_and_admitted(self):
-  quant=j.read_csv(ROOT/"data"/"quantitative_observations.csv")
-  periods=sorted({r["period"] for r in quant})
-  self.assertEqual(len(quant),131*len(j.QUANT_VARS))
-  self.assertEqual(periods[0],"1994-Q1")
-  self.assertEqual(periods[-1],"2026-Q3")
-  self.assertEqual(len(periods),131)
-  self.assertTrue(all(r["used_in_detector"]=="true" for r in quant))
-  for period in periods:
-   self.assertEqual({r["variable"] for r in quant if r["period"]==period},set(j.QUANT_VARS))
- def test_quantitative_features_are_lagged_exactly_one_quarter(self):
-  q=[]
-  for period,total in [("2000-Q1",11),("2000-Q2",22)]:
-   q.append({"period":period,"variable":"presidential_document_count","value":str(total),
-    "used_in_detector":"true","temporal_admissibility":"published_by_period_end; detector_uses_one_quarter_lag"})
-  rows=j.build_state_series([],q)
-  q2=next(r for r in rows if r["quarter"]=="2000-Q2")
-  q3=next(r for r in rows if r["quarter"]=="2000-Q3")
-  self.assertEqual(q2["quantitative_source_period"],"2000-Q1")
-  self.assertEqual(q2["dependent_variable"],11)
-  self.assertEqual(q3["quantitative_source_period"],"2000-Q2")
-  self.assertEqual(q3["dependent_variable"],22)
+ def test_presidential_document_source_is_complete_and_attributed(self):
+  documents=j.read_csv(ROOT/"data"/"presidential_documents.csv")
+  self.assertGreater(len(documents),0)
+  self.assertEqual(len({r["document_id"] for r in documents}),len(documents))
+  self.assertTrue(all(r["president"] and r["publication_date"] and r["source_id"]=="SRC-054" for r in documents))
+  dates=[r["publication_date"] for r in documents]
+  self.assertGreaterEqual(min(dates),"1994-01-01")
+  self.assertLessEqual(max(dates),"2026-09-30")
+  benchmark=j.build_presidential_benchmark(documents)
+  self.assertEqual(len(benchmark["all_presidents_descriptive"]),131)
+  self.assertEqual(len(benchmark["obama_series"]),148)
+  self.assertEqual(len(benchmark["obama_comparison_series"]),148)
+  self.assertTrue(all(r["president"] in {"Bill Clinton","George W. Bush"} for r in benchmark["pre_2009_baseline"]))
+ def test_presidential_benchmark_lag_is_separate_from_engine_state(self):
+  documents=[
+   {"document_id":"OB-1","president":"Barack Obama","publication_date":"2010-02-01"},
+   {"document_id":"OB-2","president":"Barack Obama","publication_date":"2010-04-01"}]
+  benchmark=j.build_presidential_benchmark(documents)
+  q2=next(r for r in benchmark["obama_comparison_series"] if r["period"]=="2010-Q2")
+  q3=next(r for r in benchmark["obama_comparison_series"] if r["period"]=="2010-Q3")
+  self.assertEqual(q2["source_period"],"2010-Q1")
+  self.assertEqual(q2["presidential_document_count"],1)
+  self.assertEqual(q3["source_period"],"2010-Q2")
+  self.assertEqual(q3["presidential_document_count"],1)
+  state=j.build_state_series([])
+  self.assertTrue(all(not any(token in key for token in ("presidential_document_count","executive_order_count","proclamation_count")) for row in state for key in row))
  def test_training_windows_have_real_nonzero_events(self):
   timeline=j.read_csv(ROOT/"data"/"timeline.csv")
   anchors=j.read_csv(ROOT/"data"/"anchors.csv")
@@ -73,9 +77,6 @@ class JunctureTests(unittest.TestCase):
   for r in rows:
    r["event_count"]=0
    for f in j.EVENT_FEATURES: r[f]=0.0
-   for v in j.QUANT_VARS:
-    r[v+"_lag1"]=""
-    r[j.QUANT_FEATURE_MAP[v]]=""
   # One active event well before the cold window; then an empty, unchanged quarter.
   rows[4]["event_count"]=1
   rows[4]["event_density"]=1.0

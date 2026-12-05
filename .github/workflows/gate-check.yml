@@ -107,11 +107,13 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Fetch point-in-time quantitative series
+      - name: Fetch Federal Register presidential-document source data
         if: success()
         run: python scripts/fetch_quantitative.py
 
-      - name: Run gate unit tests
+      - name: Run gate and v2 runtime acceptance tests
+        env:
+          RUN_V2_IMPLEMENTATION_TESTS: "1"
         run: python -m unittest discover -s tests -v
 
       - name: Run Evidence Gate
@@ -186,7 +188,15 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/timeline.csv data/investigation_queue.csv data/anchors.csv data/quantitative_observations.csv
-          if [ -f data/domain_state_series.csv ]; then git add data/domain_state_series.csv; fi
+          for file in \
+            data/presidential_documents.csv \
+            data/domain_state_series.csv \
+            data/presidential_benchmark_obama.csv \
+            data/presidential_benchmark_obama_comparison.csv \
+            data/presidential_benchmark_pre_2009.csv \
+            data/presidential_benchmark_all_presidents.csv; do
+            if [ -f "$file" ]; then git add "$file"; fi
+          done
           for file in \
             outputs/gate_summary.md \
             outputs/gate_report.md \
@@ -239,5 +249,10 @@ jobs:
           path: |
             outputs/
             data/quantitative_observations.csv
+            data/presidential_documents.csv
             data/domain_state_series.csv
+            data/presidential_benchmark_obama.csv
+            data/presidential_benchmark_obama_comparison.csv
+            data/presidential_benchmark_pre_2009.csv
+            data/presidential_benchmark_all_presidents.csv
           if-no-files-found: warn
