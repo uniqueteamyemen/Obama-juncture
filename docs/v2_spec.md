@@ -37,7 +37,7 @@ The presence of either series in a source file, benchmark table, or descriptive 
 
 Federal Register analysis MUST run through a separate dataset/table named **presidential_benchmark**. It is not a detector feature table and MUST NOT be merged into the main event-state series.
 
-- **all_presidential_document_count** covers Federal Register Presidential Documents attributable to all Presidents for 1994-Q1 through 2026-Q3 inclusive (131 quarterly source periods). It is retained for separate benchmark construction and retrospective description only; it is not an Obama-specific activity measure.
+- **all_presidential_document_count** covers Federal Register Presidential Documents attributable to all Presidents for 1994-Q1 through 2026-Q3 inclusive (131 quarterly source periods). It is retained as a separate all-presidents descriptive series; it is not an Obama-specific activity measure and MUST NOT be used as the Obama-period comparison baseline because it combines administrations after 2009.
 - **presidential_document_count** counts only Federal Register Presidential Documents attributable to Barack Obama during 2009-Q1 through 2017-Q1 inclusive, using publication dates and president attribution.
 - Outside 2009-Q1 through 2017-Q1, the Obama-only value MUST be **not_applicable**; it MUST NOT be represented as a numeric zero. A numeric zero is permitted only for a completed, observed quarter inside the defined Obama tenure when the source confirms no documents.
 - A missing or incomplete source period MUST remain distinguishable from both an observed numeric zero and **not_applicable**.
@@ -58,9 +58,10 @@ Source records MUST retain the unique Federal Register document identifier, pres
 
 The benchmark builder is separate from the detector feature builder. Its test-facing contract is:
 
-- **build_presidential_benchmark(records)** returns two independent collections: **obama_series** and **pre_2009_baseline**.
+- **build_presidential_benchmark(records)** returns three independent collections: **obama_series**, **obama_comparison_series**, and **pre_2009_baseline**.
 - **obama_series** is aligned to the 1990–2026 quarter index. Each row carries **period**, **presidential_document_count**, and **status**. Outside the Obama tenure, the count is null and **status** is **not_applicable**; inside the tenure, the count is observed or missing according to source availability.
-- **pre_2009_baseline** contains only president-attributed records for Bill Clinton and George W. Bush from their completed pre-2009 presidencies. It MUST NOT contain Trump or Biden records.
+- **obama_comparison_series** is also aligned to the quarter index. Each row identifies the evaluation **period** and its **source_period**; the Obama value used for evaluation quarter (t) MUST come from the immediately preceding completed quarter (t-1), never from quarter (t) itself. The first Obama evaluation quarter therefore has **not_applicable** status because its preceding quarter is outside the Obama tenure.
+- **pre_2009_baseline** contains only president-attributed records for Bill Clinton and George W. Bush from their completed pre-2009 presidencies, bounded by each President's actual tenure and publication dates. It MUST NOT contain Trump or Biden records.
 - The retrospective table for all completed presidencies is built and persisted separately; it is not an additional cohort inside **presidential_benchmark**.
 
 Adding, removing, or changing Trump/Biden records MUST NOT change either **obama_series** or **pre_2009_baseline**. This is an explicit no-lookahead acceptance condition, not merely a reporting convention.
@@ -189,8 +190,8 @@ Cold-test anchors, window boundaries, event-admission rules, and all candidate a
 |---|---|
 | Main-engine entity boundary | FEATURES is exactly the seven Obama-event-derived features; injecting either Federal Register series or its transforms cannot change detect() or train_precursor_rule(). |
 | Separate presidential benchmark | Obama-only values are applicable only during 2009-Q1–2017-Q1; the Obama-period comparator contains only the completed Clinton and George W. Bush presidencies. Adding Trump/Biden records cannot change the benchmark. |
+| Benchmark point-in-time lag | For each evaluation quarter (t), the Obama comparator uses only the preceding completed quarter (t-1); the evaluated quarter itself is excluded. |
 | Missing versus zero | An Obama-only value outside his tenure is not_applicable; an observed zero inside the tenure remains a numeric zero. |
-| Missing versus zero | An Obama-only value outside his tenure is not applicable/missing; an observed zero inside the tenure remains a numeric zero. |
 | Category entropy | One event gives 0.0; two equally frequent categories give `ln(2)`; actor/category conventions match. |
 | Signed direction | Values above and below the same historical center produce positive and negative signed robust scores. |
 | Two-sided CUSUM | A single homogeneous synthetic entity series tests positive shift and persistent 120-to-5 downshift; the test does not require Federal Register data inside the seven main-engine features. |
