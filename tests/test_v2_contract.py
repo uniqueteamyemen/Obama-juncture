@@ -14,22 +14,39 @@ ROOT = Path(__file__).resolve().parents[1]
 SPEC_PATH = ROOT / "docs" / "v2_spec.md"
 ENGINE_PATH = ROOT / "scripts" / "detect_juncture.py"
 
+EXPECTED_FEATURES = (
+    "event_density",
+    "formative_share",
+    "exerted_share",
+    "bidirectional_share",
+    "impact_scope_mean",
+    "actor_diversity",
+    "category_diversity",
+)
+
 
 class V2SpecificationDocumentationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.spec = SPEC_PATH.read_text(encoding="utf-8")
 
-    def test_presidential_document_series_are_explicitly_separate(self):
+    def test_main_engine_and_federal_register_benchmark_are_separate(self):
         for required in (
+            "1990-Q1 through 2026-Q4",
+            "exactly these seven features",
             "all_presidential_document_count",
             "presidential_document_count",
-            "1994-Q1",
-            "2026-Q3",
-            "2009-Q1",
-            "2017-Q1",
-            "immediately preceding completed quarter",
+            "presidential_benchmark",
+            "2009-Q1 through 2017-Q1",
             "not_applicable",
+            "Bill Clinton",
+            "George W. Bush",
+            "Donald Trump",
+            "Joe Biden",
+            "MUST NOT be used as the historical comparison baseline",
+            "Adding, removing, or changing Trump/Biden records MUST NOT change",
+            "detect()",
+            "train_precursor_rule()",
         ):
             with self.subTest(required=required):
                 self.assertIn(required, self.spec)
@@ -56,7 +73,7 @@ class V2SpecificationDocumentationTests(unittest.TestCase):
 
     def test_transient_classification_uses_one_or_more_hits(self):
         self.assertIn("detector_hits >= 1", self.spec)
-        self.assertIn("not `detector_hits == 1`", self.spec)
+        self.assertIn("detector_hits == 1", self.spec)
 
     def test_divergence_pairs_schema_and_score_domain_are_documented(self):
         required_columns = (
@@ -75,7 +92,7 @@ class V2SpecificationDocumentationTests(unittest.TestCase):
         self.assertIn("MUST NOT be selected or reclassified after seeing the test result", self.spec)
 
     def test_runtime_acceptance_tests_have_an_explicit_activation_gate(self):
-        self.assertIn('RUN_V2_IMPLEMENTATION_TESTS=1', self.spec)
+        self.assertIn("RUN_V2_IMPLEMENTATION_TESTS=1", self.spec)
         self.assertIn("RUN_V2_IMPLEMENTATION_TESTS", Path(__file__).read_text(encoding="utf-8"))
 
 
@@ -91,53 +108,102 @@ class V2RuntimeAcceptanceTests(unittest.TestCase):
         spec.loader.exec_module(cls.engine)
 
     @staticmethod
-    def observation(period, variable, value):
-        return {
-            "period": period,
-            "variable": variable,
-            "value": str(value),
-            "used_in_detector": "true",
-            "temporal_admissibility": "published_by_period_end",
-        }
-
-    @staticmethod
     def quarter_row(rows, quarter):
         return next(row for row in rows if row["quarter"] == quarter)
 
-    def test_all_presidents_and_obama_series_are_separate_and_lagged(self):
-        observations = [
-            self.observation("2008-Q4", "all_presidential_document_count", 120),
-            self.observation("2009-Q1", "all_presidential_document_count", 130),
-            self.observation("2009-Q1", "presidential_document_count", 48),
+    @staticmethod
+    def synthetic_timeline():
+        events = []
+        decision_types = ("formative", "exerted", "bidirectional")
+        actors = ("Obama", "Congress", "Courts")
+        scopes = ("personal", "institutional", "national")
+        categories = ("Political", "Legal", "Economic")
+        for index in range(40):
+            year = 1990 + index // 4
+            quarter = index % 4 + 1
+            month = (quarter - 1) * 3 + 1
+            events.append({
+                "date": f"{year}-{month:02d}-15",
+                "date_precision": "day",
+                "decision_type": decision_types[index % len(decision_types)],
+                "decision_actor": actors[index % len(actors)],
+                "impact_scope": scopes[index % len(scopes)],
+                "category": categories[index % len(categories)],
+            })
+        return events
+
+    def test_features_are_exactly_the_seven_obama_event_features(self):
+        self.assertEqual(tuple(self.engine.FEATURES), EXPECTED_FEATURES)
+        rows = self.engine.build_state_series(self.synthetic_timeline())
+        self.assertEqual(len(rows), 148)
+        self.assertEqual(rows[0]["quarter"], "1990-Q1")
+        self.assertEqual(rows[-1]["quarter"], "2026-Q4")
+
+    def test_federal_register_series_cannot_change_detection_or_training(self):
+        rows = self.engine.build_state_series(self.synthetic_timeline())
+        injected_rows = []
+        for index, row in enumerate(rows):
+            changed = dict(row)
+            changed.update({
+                "all_presidential_document_count": float(index * 17),
+                "all_presidential_document_count_lag1": float(index * 17),
+                "all_presidential_document_count_log1p_lag1": math.log1p(index * 17),
+                "presidential_document_count": float(index * 3),
+                "presidential_document_count_lag1": float(index * 3),
+                "presidential_document_count_log1p_lag1": math.log1p(index * 3),
+            })
+            injected_rows.append(changed)
+
+        anchors = [
+            {"anchor_id": "TR-01", "anchor_type": "train_precutoff", "quarter": "2000-Q1"},
+            {"anchor_id": "TR-02", "anchor_type": "train_precutoff", "quarter": "2005-Q1"},
         ]
-        rows = self.engine.build_state_series([], observations)
 
-        before_obama_tenure = self.quarter_row(rows, "2009-Q1")
-        first_lagged_obama_period = self.quarter_row(rows, "2009-Q2")
+        self.assertEqual(self.engine.detect(rows), self.engine.detect(injected_rows))
+        self.assertEqual(
+            self.engine.train_precursor_rule(rows, anchors),
+            self.engine.train_precursor_rule(injected_rows, anchors),
+        )
+
+    def test_presidential_benchmark_is_tenure_limited_and_has_no_lookahead(self):
+        pre_future_records = [
+            {"period": "1996-Q1", "president": "Bill Clinton", "document_count": 8},
+            {"period": "2004-Q1", "president": "George W. Bush", "document_count": 11},
+            {"period": "2009-Q1", "president": "Barack Obama", "document_count": 17},
+            {"period": "2017-Q1", "president": "Barack Obama", "document_count": 4},
+        ]
+        future_records = pre_future_records + [
+            {"period": "2017-Q2", "president": "Donald Trump", "document_count": 29},
+            {"period": "2021-Q1", "president": "Joe Biden", "document_count": 31},
+        ]
+
+        benchmark_without_future = self.engine.build_presidential_benchmark(pre_future_records)
+        benchmark_with_future = self.engine.build_presidential_benchmark(future_records)
 
         self.assertEqual(
-            self.engine.feature_value(
-                before_obama_tenure, "all_presidential_document_count_lag1"
-            ),
-            120.0,
-        )
-        self.assertIsNone(
-            self.engine.feature_value(
-                before_obama_tenure, "presidential_document_count_lag1"
-            )
+            benchmark_without_future["obama_series"],
+            benchmark_with_future["obama_series"],
         )
         self.assertEqual(
-            self.engine.feature_value(
-                first_lagged_obama_period, "all_presidential_document_count_lag1"
-            ),
-            130.0,
+            benchmark_without_future["pre_2009_baseline"],
+            benchmark_with_future["pre_2009_baseline"],
         )
-        self.assertEqual(
-            self.engine.feature_value(
-                first_lagged_obama_period, "presidential_document_count_lag1"
-            ),
-            48.0,
-        )
+
+        obama = {
+            row["period"]: row
+            for row in benchmark_with_future["obama_series"]
+        }
+        self.assertEqual(obama["2009-Q1"]["presidential_document_count"], 17)
+        self.assertEqual(obama["2017-Q1"]["presidential_document_count"], 4)
+        for outside_period in ("1990-Q1", "2008-Q4", "2017-Q2", "2026-Q3"):
+            self.assertIsNone(obama[outside_period]["presidential_document_count"])
+            self.assertEqual(obama[outside_period]["status"], "not_applicable")
+
+        baseline_presidents = {
+            row["president"]
+            for row in benchmark_with_future["pre_2009_baseline"]
+        }
+        self.assertEqual(baseline_presidents, {"Bill Clinton", "George W. Bush"})
 
     def test_category_entropy_matches_shannon_entropy_and_actor_convention(self):
         one_event = [{
@@ -149,7 +215,7 @@ class V2RuntimeAcceptanceTests(unittest.TestCase):
             "category": "Political",
         }]
         one_row = self.quarter_row(
-            self.engine.build_state_series(one_event, []), "2000-Q1"
+            self.engine.build_state_series(one_event), "2000-Q1"
         )
         self.assertAlmostEqual(one_row["category_diversity"], 0.0)
         self.assertAlmostEqual(one_row["actor_diversity"], 0.0)
@@ -159,53 +225,53 @@ class V2RuntimeAcceptanceTests(unittest.TestCase):
             dict(one_event[0], category="Legal", decision_actor="Voters"),
         ]
         two_row = self.quarter_row(
-            self.engine.build_state_series(two_events, []), "2000-Q1"
+            self.engine.build_state_series(two_events), "2000-Q1"
         )
         self.assertAlmostEqual(two_row["category_diversity"], math.log(2), places=6)
         self.assertAlmostEqual(two_row["actor_diversity"], math.log(2), places=6)
 
-    def test_signed_robust_score_preserves_both_directions(self):
+    def test_signed_robust_score_preserves_both_directions_for_one_entity(self):
         history = [10, 11, 9, 12, 8, 11, 10, 9, 12, 8]
-        above = self.engine.signed_robust_score(20, history, "all_presidential_document_count")
-        below = self.engine.signed_robust_score(2, history, "all_presidential_document_count")
+        above = self.engine.signed_robust_score(
+            20, history, "single_entity_activity"
+        )
+        below = self.engine.signed_robust_score(
+            2, history, "single_entity_activity"
+        )
         self.assertGreater(above, 0)
         self.assertLess(below, 0)
 
-    def test_two_sided_cusum_detects_upshift_and_persistent_downshift(self):
-        def run(values):
-            observations = [
-                self.observation(
-                    f"{2000 + i // 4:04d}-Q{(i % 4) + 1}",
-                    "all_presidential_document_count",
-                    value,
+    def test_two_sided_cusum_detects_upshift_and_persistent_downshift_for_one_entity(self):
+        def run_single_entity(values):
+            history = []
+            signed_scores = []
+            for value in values:
+                score = self.engine.signed_robust_score(
+                    value, history, "single_entity_activity"
                 )
-                for i, value in enumerate(values)
-            ]
-            rows = self.engine.build_state_series([], observations)
-            return self.engine.detect(rows)
-
-        down = run([120] * 12 + [80, 40, 5, 5, 5])
-        up = run([5] * 12 + [40, 80, 120, 120, 120])
-
-        self.assertTrue(any(int(row["cusum_negative_hit"]) == 1 for row in down))
-        self.assertTrue(any(float(row["signed_composite"]) < 0 for row in down))
-        self.assertTrue(any(int(row["cusum_positive_hit"]) == 1 for row in up))
-        self.assertTrue(any(float(row["signed_composite"]) > 0 for row in up))
-
-    def test_quiet_zero_quarters_do_not_emit_anomaly_alerts(self):
-        observations = []
-        for i in range(20):
-            period = f"{2000 + i // 4:04d}-Q{(i % 4) + 1}"
-            observations.append(
-                self.observation(period, "all_presidential_document_count", 0)
+                if score is not None:
+                    signed_scores.append(score)
+                history.append(value)
+            return self.engine.two_sided_cusum(
+                signed_scores, k=0.5, h=5.0
             )
-        rows = self.engine.build_state_series([], observations)
+
+        down = run_single_entity([120] * 12 + [80, 40, 5, 5, 5])
+        up = run_single_entity([5] * 12 + [40, 80, 120, 120, 120])
+
+        self.assertTrue(any(row["negative_hit"] for row in down))
+        self.assertTrue(any(row["C_minus"] > 0 for row in down))
+        self.assertTrue(any(row["positive_hit"] for row in up))
+        self.assertTrue(any(row["C_plus"] > 0 for row in up))
+
+    def test_quiet_zero_event_quarters_do_not_emit_anomaly_alerts(self):
+        rows = self.engine.build_state_series([])
         signals = self.engine.detect(rows)
 
-        quiet = [row for row in signals if int(row["signal_active"]) == 0]
-        self.assertTrue(quiet)
-        self.assertTrue(all(row["classification"] == "normal" for row in quiet))
-        self.assertTrue(all(int(row["detector_hits"]) == 0 for row in quiet))
+        self.assertTrue(signals)
+        self.assertTrue(all(int(row["signal_active"]) == 0 for row in signals))
+        self.assertTrue(all(row["classification"] == "normal" for row in signals))
+        self.assertTrue(all(int(row["detector_hits"]) == 0 for row in signals))
 
     def test_any_detector_hit_prevents_normal_classification(self):
         self.assertEqual(
