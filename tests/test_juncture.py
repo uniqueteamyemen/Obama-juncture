@@ -25,6 +25,15 @@ class JunctureTests(unittest.TestCase):
   self.assertLess(score,2.0)
   self.assertAlmostEqual(j.robust_scale([0.0]*20,"event_density"),1/13/1.4826)
  def test_presidential_document_source_is_complete_and_attributed(self):
+  fetch_spec=importlib.util.spec_from_file_location("fr_fetcher",ROOT/"scripts"/"fetch_quantitative.py")
+  fetcher=importlib.util.module_from_spec(fetch_spec)
+  fetch_spec.loader.exec_module(fetcher)
+  api_records=[
+   {"document_number":"TEST-STR","publication_date":"2010-02-01","president":"Barack Obama","html_url":"https://www.federalregister.gov/documents/test-str"},
+   {"document_number":"TEST-OBJ","publication_date":"2010-02-02","president":{"identifier":"barack-obama","name":"Barack Obama"},"html_url":"https://www.federalregister.gov/documents/test-obj"}]
+  parsed=fetcher.build_rows(api_records,extracted_at="2026-12-05T00:00:00+00:00")
+  self.assertEqual({row["president"] for row in parsed},{"Barack Obama"})
+  self.assertEqual({row["president_identifier"] for row in parsed},{"","barack-obama"})
   documents=j.read_csv(ROOT/"data"/"presidential_documents.csv")
   self.assertGreater(len(documents),0)
   self.assertEqual(len({r["document_id"] for r in documents}),len(documents))

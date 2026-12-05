@@ -71,9 +71,25 @@ def build_rows(documents,extracted_at=None):
         if not publication_date: raise RuntimeError(f"Federal Register document {document_id} missing publication_date")
         published=date.fromisoformat(publication_date[:10])
         if not START<=published<=END: continue
-        president=(doc.get("president") or "").strip()
+        president_value=doc.get("president")
+        if isinstance(president_value,str):
+            president=president_value.strip()
+            president_identifier=""
+        elif isinstance(president_value,dict):
+            president=(president_value.get("name") or "").strip()
+            president_identifier=(president_value.get("identifier") or "").strip()
+            if not president:
+                raise RuntimeError(
+                    f"Federal Register document {document_id} has malformed president object; "
+                    f"keys={sorted(president_value)}"
+                )
+        else:
+            raise RuntimeError(
+                f"Federal Register document {document_id} has unsupported president field type: "
+                f"{type(president_value).__name__}"
+            )
         if not president: raise RuntimeError(f"Federal Register document {document_id} missing president attribution")
-        identity=(president,published.isoformat())
+        identity=(president_identifier,president,published.isoformat())
         if document_id in seen:
             if seen[document_id]!=identity:
                 raise RuntimeError(f"Conflicting duplicate Federal Register document number: {document_id}")
@@ -81,6 +97,7 @@ def build_rows(documents,extracted_at=None):
         seen[document_id]=identity
         rows.append({
             "document_id":document_id,"president":president,
+            "president_identifier":president_identifier,
             "publication_date":published.isoformat(),
             "subtype":(doc.get("subtype") or "").strip(),
             "title":(doc.get("title") or "").strip(),
@@ -96,7 +113,7 @@ def build_rows(documents,extracted_at=None):
 def main():
     rows=build_rows(fetch_all())
     fields=[
-        "document_id","president","publication_date","subtype","title","source_url",
+        "document_id","president","president_identifier","publication_date","subtype","title","source_url",
         "source_id","query_start","query_end","extracted_at",
     ]
     OUT.parent.mkdir(exist_ok=True)
