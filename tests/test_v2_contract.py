@@ -66,6 +66,7 @@ class V2SpecificationDocumentationTests(unittest.TestCase):
             "C_minus(t)",
             "approximately 120",
             "approximately 5",
+            "single-entity series",
             "actual observed movement",
             "Page-Hinkley",
             "L1-slope",
