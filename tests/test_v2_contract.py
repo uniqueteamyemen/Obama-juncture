@@ -170,15 +170,20 @@ class V2RuntimeAcceptanceTests(unittest.TestCase):
 
     def test_presidential_benchmark_is_tenure_limited_and_has_no_lookahead(self):
         pre_future_records = [
-            {"period": "1996-Q1", "president": "Bill Clinton", "document_count": 8},
-            {"period": "2004-Q1", "president": "George W. Bush", "document_count": 11},
-            {"period": "2009-Q1", "president": "Barack Obama", "document_count": 17},
-            {"period": "2016-Q4", "president": "Barack Obama", "document_count": 6},
-            {"period": "2017-Q1", "president": "Barack Obama", "document_count": 4},
+            {"document_id": "CL-001", "president": "Bill Clinton", "publication_date": "1996-03-12"},
+            {"document_id": "BW-001", "president": "George W. Bush", "publication_date": "2004-03-12"},
+            {"document_id": "BW-END", "president": "George W. Bush", "publication_date": "2009-01-19"},
+            {"document_id": "OB-START", "president": "Barack Obama", "publication_date": "2009-01-21"},
+            {"document_id": "OB-2016Q4", "president": "Barack Obama", "publication_date": "2016-10-03"},
+            {"document_id": "OB-END", "president": "Barack Obama", "publication_date": "2017-01-19"},
+            # A repeated Federal Register identifier must not inflate a quarterly count.
+            {"document_id": "OB-START", "president": "Barack Obama", "publication_date": "2009-01-21"},
         ]
         future_records = pre_future_records + [
-            {"period": "2017-Q2", "president": "Donald Trump", "document_count": 29},
-            {"period": "2021-Q1", "president": "Joe Biden", "document_count": 31},
+            # Trump documents in 2017-Q1 test the presidency boundary within the same quarter.
+            {"document_id": "TR-START", "president": "Donald Trump", "publication_date": "2017-01-23"},
+            {"document_id": "TR-2017Q2", "president": "Donald Trump", "publication_date": "2017-04-05"},
+            {"document_id": "BI-2021", "president": "Joe Biden", "publication_date": "2021-02-03"},
         ]
 
         benchmark_without_future = self.engine.build_presidential_benchmark(pre_future_records)
@@ -198,8 +203,8 @@ class V2RuntimeAcceptanceTests(unittest.TestCase):
             row["period"]: row
             for row in benchmark_with_future["obama_series"]
         }
-        self.assertEqual(obama["2009-Q1"]["presidential_document_count"], 17)
-        self.assertEqual(obama["2017-Q1"]["presidential_document_count"], 4)
+        self.assertEqual(obama["2009-Q1"]["presidential_document_count"], 1)
+        self.assertEqual(obama["2017-Q1"]["presidential_document_count"], 1)
         for outside_period in ("1990-Q1", "2008-Q4", "2017-Q2", "2026-Q3"):
             self.assertIsNone(obama[outside_period]["presidential_document_count"])
             self.assertEqual(obama[outside_period]["status"], "not_applicable")
@@ -210,11 +215,11 @@ class V2RuntimeAcceptanceTests(unittest.TestCase):
         }
         self.assertEqual(comparison["2009-Q2"]["source_period"], "2009-Q1")
         self.assertEqual(
-            comparison["2009-Q2"]["presidential_document_count"], 17
+            comparison["2009-Q2"]["presidential_document_count"], 1
         )
         self.assertEqual(comparison["2017-Q1"]["source_period"], "2016-Q4")
         self.assertEqual(
-            comparison["2017-Q1"]["presidential_document_count"], 6
+            comparison["2017-Q1"]["presidential_document_count"], 1
         )
 
         baseline_presidents = {
