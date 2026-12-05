@@ -1,7 +1,7 @@
 {
   "status": "evaluated",
-  "run_id": "47430497240",
-  "commit_sha": "03b61a2f952281bb5b6039ec3d8121ed035f5376",
+  "run_id": "47567037298",
+  "commit_sha": "e235a2d5d3085d1eb52bb4cfd09829907fc5ad6f",
   "replay_command": "python scripts/fetch_quantitative.py && python -m unittest discover -s tests -v && python scripts/run_gate.py --dry-run && python scripts/detect_juncture.py",
   "timeline_events": 32,
   "quarterly_observations": 148,
