@@ -1,0 +1,194 @@
+# v2 Engineering Specification
+
+Status: proposed contract for review. This document is normative for the next implementation PR; it does not change v1 behavior.
+
+## 1. Scope and invariants
+
+This specification defines the data, detector, classification, divergence-record, and cold-test admission contracts for v2.
+
+The documentation-and-acceptance PR must contain only:
+- `docs/v2_spec.md`
+- `tests/test_v2_contract.py`
+
+It must not modify `scripts/detect_juncture.py`, `data/timeline.csv`, quantitative source data, detector outputs, or the workflow. v1 remains the baseline until a separate implementation PR is reviewed and approved.
+
+Normative terms such as MUST, MUST NOT, and SHOULD describe acceptance requirements.
+
+## 2. Separate the two presidential-document series
+
+The two measures have different meanings and MUST remain separate throughout ingestion, feature construction, reporting, and evaluation.
+
+### 2.1 All-presidents baseline series
+
+- Canonical variable: `all_presidential_document_count`.
+- Coverage: 1994-Q1 through 2026-Q3 inclusive (131 quarterly source periods).
+- Population: Federal Register Presidential Documents attributable to every U.S. President in the covered period; the source query MUST NOT be filtered to Barack Obama.
+- Purpose: continuous quantitative reference for the activity of the presidential office across administrations. It is not a measure of Obama's personal activity.
+- Counting: use unique Federal Register document identifiers and retain period, president attribution, publication date, source query/parameters, and extraction timestamp in the reproducibility record.
+- Availability: a source-period value is admitted only when the period is complete and the source response has been validated. A verified period with no matching documents is a real zero; an unavailable or incomplete source period is missing, not zero.
+
+### 2.2 Obama-only dependent variable
+
+- Canonical variable: `presidential_document_count`.
+- Population: only Federal Register Presidential Documents attributed to Barack Obama during his presidential tenure (2009-Q1 through 2017-Q1, using publication dates).
+- Purpose: Obama-specific dependent variable for analyses that require his own presidential-document activity.
+- Outside that tenure, the value MUST be `not_applicable`/missing, never a structural numeric zero. A numeric zero is allowed only for a completed, observed period inside the defined Obama tenure in which the source confirms zero documents.
+- This variable MUST NOT be substituted for the all-presidents baseline series, and the all-presidents series MUST NOT be relabelled as Obama's dependent variable.
+
+### 2.3 Full-quarter lag and point-in-time rule
+
+For a feature evaluated in quarter (t), both series may contribute only the value published by the end of the immediately preceding completed quarter (t-1). The feature name and metadata MUST make the lag explicit (for example, `all_presidential_document_count_lag1` and `presidential_document_count_lag1`).
+
+The detector MUST NOT use documents published during the quarter being evaluated. An unavailable (t-1) value remains missing; it MUST NOT be replaced by zero or carried forward silently. The first source period (1994-Q1) therefore has no preceding-quarter observation in this series.
+
+Reports MUST state the source coverage, extraction query, unique-document count, quarterly row count, missing/zero distinction, and lag rule. Totals such as document counts MUST be computed from the frozen extraction artifact rather than hard-coded as unexplained constants.
+
+## 3. Category diversity is Shannon entropy
+
+Replace the current `len(cats) / n` ratio with unnormalised Shannon entropy, using the natural logarithm:
+
+`category_diversity = -Σ(p_c × ln(p_c))`
+
+where (p_c) is the fraction of admitted events in the quarter assigned to category (c).
+
+Acceptance rules:
+- A quarter containing one event has `category_diversity = 0.0`, matching the existing unnormalised Shannon-entropy convention used for `actor_diversity`.
+- A quarter with two equally frequent categories has entropy (ln(2)).
+- A confirmed quarter with no timeline events has the defined sentinel value `0.0`; it is not an assertion that the underlying world had no activity.
+- Every admitted event MUST have one valid category. Missing category data MUST be treated as a data-quality failure, not silently interpreted as a new or absent category.
+- The same logarithm base and empty/zero conventions MUST be used consistently for actor and category entropy.
+
+## 4. Signed detector and genuine activity gating
+
+v2 MUST preserve the direction of deviations. Absolute distance alone is insufficient because it cannot distinguish a rise from a fall.
+
+### 4.1 Signed robust scores
+
+For a feature (x_t), using only admissible historical observations before (t):
+
+` signed_robust_score = (x_t - median(history_before_t)) / robust_scale(history_before_t) `
+
+The robust scale MUST be positive and use the frozen v2 scale/floor policy. The sign MUST be preserved:
+- positive score: current value is above its historical center;
+- negative score: current value is below its historical center;
+- zero: no deviation from the historical center.
+
+Missing observations MUST be omitted from the scale calculation, not converted to zero. The implementation MUST expose or persist `signed_robust_score` and a direction-preserving `signed_composite`. Feature orientation, weights, scale floors, and any minimum coverage rule MUST be fixed using development data before cold-test evaluation.
+
+### 4.2 Two-sided CUSUM
+
+CUSUM MUST maintain independent positive and negative accumulators over the signed composite. For signed input (z_t), the one-sided accumulators follow the conventional symmetric form:
+
+`C_plus(t)  = max(0, C_plus(t-1)  + z_t - k)`
+
+`C_minus(t) = max(0, C_minus(t-1) - z_t - k)`
+
+The threshold (h), allowance (k), reset/rearm behavior, and persistence requirements MUST be calibrated on development data and frozen before holdout/cold-test evaluation. The positive and negative channels MUST be independently observable in diagnostics.
+
+Acceptance MUST include both directions:
+- sustained upward movement is detectable by the positive channel;
+- sustained downward movement is detectable by the negative channel, including a fall in the all-presidents document series from approximately 120 to approximately 5 documents;
+- the negative test MUST not be passed by merely relabelling a positive score or by disabling the positive channel.
+
+### 4.3 Activity gate and quiet zero periods
+
+A detector may emit a new alert only when there is actual observed movement in the current evaluated quarter. Activity includes at least one of:
+- a newly admitted, time-valid event; or
+- a change in an observed quantitative series relative to the preceding completed period.
+
+A zero `event_count` does not mean inactivity when a quantitative series has moved. Conversely, consecutive quiet zero-event quarters with unchanged observed quantitative values MUST have no active launch and MUST NOT emit a new anomaly alert.
+
+CUSUM state may retain evidence accumulated during an observed regime shift, but the quarter in which an alert is emitted MUST satisfy the activity gate. A missing observation is not a quiet zero and MUST be represented separately.
+
+Page-Hinkley and L1-slope signals MUST also be activity-gated. L1-slope evaluation MUST retain direction so that rising and falling slope changes are distinguishable. A sustained decline MUST remain detectable even if the timeline has no event in the same quarter.
+
+## 5. Classification contract
+
+The classification order is:
+
+1. `structural_break` when the composite anomaly condition is met and `detector_hits >= 2`.
+2. Otherwise, `transient_anomaly` when the composite anomaly condition is met OR `detector_hits >= 1`.
+3. Otherwise, `normal`.
+
+Equivalently, the transient branch MUST use `detector_hits >= 1`, not `detector_hits == 1`.
+
+Thus, a quarter with one or more detector hits MUST NOT be labelled `normal` merely because its composite score is just below the historical q95 threshold. Two or more hits without the composite anomaly condition remain `transient_anomaly`, not `structural_break`.
+
+The implementation SHOULD keep this decision in a deterministic, unit-testable classifier (for example, `classify_signal(anomaly, detector_hits)`).
+
+## 6. Statement-to-action divergence register
+
+Create `data/divergence_pairs.csv` as a separate evidence register. It is not an extension of `timeline.csv` and its score MUST NOT be blended into detector features until separately approved.
+
+### 6.1 Required schema
+
+The header MUST use these columns in this order:
+
+`pair_id,period,stated_statement,stated_date,stated_source_url,stated_archive_url,operational_action,operational_date,operational_source_url,operational_archive_url,divergence_score,falsifier`
+
+Field meanings:
+- `pair_id`: stable unique identifier.
+- `period`: quarter in `YYYY-Qn` form to align the pair with the time-series index.
+- `stated_statement`: the specific public statement, promise, commitment, or declared position being examined; do not paraphrase it into a stronger claim.
+- `stated_date`, `stated_source_url`, `stated_archive_url`: date and independently checkable original/archive evidence for the statement.
+- `operational_action`: the specific action, decision, implementation, delay, reversal, or documented non-action being compared.
+- `operational_date`, `operational_source_url`, `operational_archive_url`: date and independently checkable original/archive evidence for the operational side.
+- `divergence_score`: ordinal value in `{0, 1, 2}`.
+- `falsifier`: concrete evidence or condition that would disconfirm or lower the assigned divergence assessment.
+
+Both sides MUST have traceable source and archive URLs. Archive captures MUST be checked against the cited material; an archive URL alone does not establish the claim.
+
+### 6.2 Score semantics and admission
+
+- `0`: the paired evidence supports material alignment, or does not establish a material gap between the stated position and the operational action.
+- `1`: evidence establishes a partial, delayed, narrowed, or incomplete implementation relative to a sufficiently specific statement.
+- `2`: evidence establishes a clear contradiction, reversal, or non-execution after a defined deadline where the actor had the relevant authority.
+- A pair with insufficient or one-sided evidence MUST NOT be assigned score 0. It remains outside this scored file pending investigation.
+- Lack of located evidence is not proof of non-execution. Each scored pair MUST include a meaningful falsifier, not a generic statement.
+- Motive MUST NOT be inferred from a divergence score. The score describes the sourced relation between statement and action only.
+
+## 7. Cold-test integrity and timeline admission
+
+Cold-test anchors and their evaluation windows MUST be frozen before scoring. For an anchor in quarter (T), the prediction window is exactly (T-4) through (T-1); the anchor quarter itself is excluded.
+
+The following are prohibited from `data/timeline.csv` and from detector inputs when they fall inside any frozen cold-test window:
+- construction, renovation, fundraising, opening-preparation, or other building milestones of a non-political institution;
+- routine operational activities or institutional publicity of a non-political institution that are not, in themselves, a qualifying political act by the subject.
+
+Such material MUST NOT be introduced as a precursor merely because it is temporally close to a cold-test anchor. If needed for historical context, it must remain outside the detector's timeline/features and outside the scored precursor window.
+
+A distinct, independently evidenced political act or statement by the subject is not automatically disqualified solely because it occurred at a non-political venue; it must satisfy the same predeclared event-admission criteria as every other event. The venue's construction or institutional activity itself is not a qualifying substitute.
+
+Cold-test anchors, window boundaries, event-admission rules, and all candidate additions MUST be recorded before re-running the model. Events MUST NOT be selected or reclassified after seeing the test result to improve the hit rate. Any change to anchors or windows creates a new, explicitly versioned evaluation; previous results remain preserved.
+
+## 8. Acceptance-test matrix
+
+| Contract | Required acceptance evidence |
+|---|---|
+| Separate presidential series | A synthetic fixture proves all-presidents counts span both sides of an administration change, Obama-only values are present only during his tenure, and both are lagged by exactly one completed quarter. |
+| Missing versus zero | An Obama-only value outside his tenure is not applicable/missing; an observed zero inside the tenure remains a numeric zero. |
+| Category entropy | One event gives 0.0; two equally frequent categories give `ln(2)`; actor/category conventions match. |
+| Signed direction | Values above and below the same historical center produce positive and negative signed robust scores. |
+| Two-sided CUSUM | Positive shift and persistent 120-to-5 downshift are both detectable; negative CUSUM evidence is observable. |
+| Quiet zero periods | Unchanged zero-event/zero-activity quarters emit no new anomaly alert. A zero-event quarter with a real quantitative change remains active. |
+| Classification | `detector_hits >= 1` cannot produce `normal`; the structural/transient distinction follows Section 5. |
+| Divergence pairs | Required columns, archive evidence, score domain, and falsifier are validated. |
+| Cold-test exclusion | Synthetic non-political institution construction/operational activity inside a cold window is rejected from the timeline input; the same material outside the window is not misclassified as a precursor. |
+
+## 9. Test activation and implementation boundary
+
+Documentation-contract tests in `tests/test_v2_contract.py` run on this PR.
+
+Runtime acceptance tests that require v2 behavior are deliberately gated by the environment variable `RUN_V2_IMPLEMENTATION_TESTS=1`. On current v1 they remain skipped so this documentation PR does not fail CI for behavior that has not been implemented.
+
+The implementation PR MUST activate them (for example, by running `RUN_V2_IMPLEMENTATION_TESTS=1 python -m unittest tests.test_v2_contract -v`) and make them pass. It MUST NOT delete or weaken an acceptance test merely because the implementation does not satisfy it.
+
+## 10. Definition of done for the v2 implementation PR
+
+The v2 implementation is ready for review only when:
+- all contracts in Sections 2–7 are implemented without changing the v1 evidence record retroactively;
+- runtime acceptance tests are enabled and pass;
+- positive, negative, quiet-zero, and missing-data controls are reported separately;
+- cold-test anchors and windows are frozen before the evaluation;
+- the report includes run_id, commit SHA, input/artifact SHA-256 values, and replay command;
+- the PR diff is limited to the approved v2 implementation scope and does not silently alter historical events.
