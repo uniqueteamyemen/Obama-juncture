@@ -14,34 +14,56 @@ It must not modify `scripts/detect_juncture.py`, `data/timeline.csv`, quantitati
 
 Normative terms such as MUST, MUST NOT, and SHOULD describe acceptance requirements.
 
-## 2. Separate the two presidential-document series
+## 2. Keep the Obama event engine separate from Federal Register benchmarking
 
-The two measures have different meanings and MUST remain separate throughout ingestion, feature construction, reporting, and evaluation.
+The main temporal engine covers 1990-Q1 through 2026-Q4 (148 quarters) and models the seven homogeneous, Obama-event-derived features only. Federal Register document counts belong to a separate benchmark path and MUST NOT be mixed into the event engine.
 
-### 2.1 All-presidents baseline series
+### 2.1 Main engine feature boundary
 
-- Canonical variable: `all_presidential_document_count`.
-- Coverage: 1994-Q1 through 2026-Q3 inclusive (131 quarterly source periods).
-- Population: Federal Register Presidential Documents attributable to every U.S. President in the covered period; the source query MUST NOT be filtered to Barack Obama.
-- Purpose: continuous quantitative reference for the activity of the presidential office across administrations. It is not a measure of Obama's personal activity.
-- Counting: use unique Federal Register document identifiers and retain period, president attribution, publication date, source query/parameters, and extraction timestamp in the reproducibility record.
-- Availability: a source-period value is admitted only when the period is complete and the source response has been validated. A verified period with no matching documents is a real zero; an unavailable or incomplete source period is missing, not zero.
+The canonical **FEATURES** collection MUST contain exactly these seven features, each derived only from admitted events concerning Barack Obama:
 
-### 2.2 Obama-only dependent variable
+    ("event_density", "formative_share", "exerted_share", "bidirectional_share", "impact_scope_mean", "actor_diversity", "category_diversity")
 
-- Canonical variable: `presidential_document_count`.
-- Population: only Federal Register Presidential Documents attributed to Barack Obama during his presidential tenure (2009-Q1 through 2017-Q1, using publication dates).
-- Purpose: Obama-specific dependent variable for analyses that require his own presidential-document activity.
-- Outside that tenure, the value MUST be `not_applicable`/missing, never a structural numeric zero. A numeric zero is allowed only for a completed, observed period inside the defined Obama tenure in which the source confirms zero documents.
-- This variable MUST NOT be substituted for the all-presidents baseline series, and the all-presidents series MUST NOT be relabelled as Obama's dependent variable.
+The same seven-feature boundary applies to both **detect()** and **train_precursor_rule()** throughout 1990–2026.
 
-### 2.3 Full-quarter lag and point-in-time rule
+The following variables MUST NOT be included in **FEATURES**, detector rows used by **detect()**, precursor-rule training inputs, or any transformed form of those inputs (including lagged, logged, normalized, or composite forms):
 
-For a feature evaluated in quarter (t), both series may contribute only the value published by the end of the immediately preceding completed quarter (t-1). The feature name and metadata MUST make the lag explicit (for example, `all_presidential_document_count_lag1` and `presidential_document_count_lag1`).
+- **all_presidential_document_count**: the aggregate Federal Register count for all Presidents, including administrations outside Obama's 2009–2017 tenure.
+- **presidential_document_count**: the Obama-only Federal Register count.
 
-The detector MUST NOT use documents published during the quarter being evaluated. An unavailable (t-1) value remains missing; it MUST NOT be replaced by zero or carried forward silently. The first source period (1994-Q1) therefore has no preceding-quarter observation in this series.
+The presence of either series in a source file, benchmark table, or descriptive report MUST NOT change the seven event-derived feature values, detector signals, or precursor-rule training result. In particular, **all_presidential_document_count** MUST NOT be used to fill, normalize, weight, gate, calibrate, or otherwise influence the main engine.
 
-Reports MUST state the source coverage, extraction query, unique-document count, quarterly row count, missing/zero distinction, and lag rule. Totals such as document counts MUST be computed from the frozen extraction artifact rather than hard-coded as unexplained constants.
+### 2.2 Separate Federal Register benchmark
+
+Federal Register analysis MUST run through a separate dataset/table named **presidential_benchmark**. It is not a detector feature table and MUST NOT be merged into the main event-state series.
+
+- **all_presidential_document_count** covers Federal Register Presidential Documents attributable to all Presidents for 1994-Q1 through 2026-Q3 inclusive (131 quarterly source periods). It is retained for separate benchmark construction and retrospective description only; it is not an Obama-specific activity measure.
+- **presidential_document_count** counts only Federal Register Presidential Documents attributable to Barack Obama during 2009-Q1 through 2017-Q1 inclusive, using publication dates and president attribution.
+- Outside 2009-Q1 through 2017-Q1, the Obama-only value MUST be **not_applicable**; it MUST NOT be represented as a numeric zero. A numeric zero is permitted only for a completed, observed quarter inside the defined Obama tenure when the source confirms no documents.
+- A missing or incomplete source period MUST remain distinguishable from both an observed numeric zero and **not_applicable**.
+
+For any temporal comparison evaluating Obama's 2009–2017 period, the comparison cohort MUST consist only of completed presidencies before 2009: Bill Clinton and George W. Bush. Data attributed to Donald Trump or Joe Biden (2017–2026) MUST NOT enter, revise, normalize, or calibrate the historical baseline used to evaluate Obama.
+
+A comparison covering all completed presidencies, including administrations after Obama, MUST remain a separate retrospective descriptive table. It MUST NOT be used as the historical comparison baseline for an Obama-period evaluation. The benchmark output and the retrospective descriptive table MUST remain separate from **domain_state_series**, **FEATURES**, **detect()**, and **train_precursor_rule()**.
+
+### 2.3 Publication-time and no-lookahead rules
+
+Federal Register records MUST be attributed using the original publication date and the President to whom each document is attributable. Quarter assignment MUST follow that publication date; aggregate counts MUST NOT erase president attribution before the eligible comparison cohort has been selected.
+
+For a point-in-time comparison evaluated at quarter (t), Obama document activity may use only the immediately preceding completed quarter (t-1). Documents published during the evaluated quarter MUST NOT be used to score that quarter. The Clinton/Bush comparison cohort is fixed from presidencies completed before 2009; later administrations MUST NOT be used to backfill or revise that historical comparison.
+
+Source records MUST retain the unique Federal Register document identifier, president attribution, publication date, source query/parameters, and extraction timestamp. A source-period value is admitted only when the period is complete and the source response is validated. An unavailable or incomplete period is missing, not zero.
+
+### 2.4 Benchmark construction contract
+
+The benchmark builder is separate from the detector feature builder. Its test-facing contract is:
+
+- **build_presidential_benchmark(records)** returns two independent collections: **obama_series** and **pre_2009_baseline**.
+- **obama_series** is aligned to the 1990–2026 quarter index. Each row carries **period**, **presidential_document_count**, and **status**. Outside the Obama tenure, the count is null and **status** is **not_applicable**; inside the tenure, the count is observed or missing according to source availability.
+- **pre_2009_baseline** contains only president-attributed records for Bill Clinton and George W. Bush from their completed pre-2009 presidencies. It MUST NOT contain Trump or Biden records.
+- The retrospective table for all completed presidencies is built and persisted separately; it is not an additional cohort inside **presidential_benchmark**.
+
+Adding, removing, or changing Trump/Biden records MUST NOT change either **obama_series** or **pre_2009_baseline**. This is an explicit no-lookahead acceptance condition, not merely a reporting convention.
 
 ## 3. Category diversity is Shannon entropy
 
@@ -165,11 +187,13 @@ Cold-test anchors, window boundaries, event-admission rules, and all candidate a
 
 | Contract | Required acceptance evidence |
 |---|---|
-| Separate presidential series | A synthetic fixture proves all-presidents counts span both sides of an administration change, Obama-only values are present only during his tenure, and both are lagged by exactly one completed quarter. |
+| Main-engine entity boundary | FEATURES is exactly the seven Obama-event-derived features; injecting either Federal Register series or its transforms cannot change detect() or train_precursor_rule(). |
+| Separate presidential benchmark | Obama-only values are applicable only during 2009-Q1–2017-Q1; the Obama-period comparator contains only the completed Clinton and George W. Bush presidencies. Adding Trump/Biden records cannot change the benchmark. |
+| Missing versus zero | An Obama-only value outside his tenure is not_applicable; an observed zero inside the tenure remains a numeric zero. |
 | Missing versus zero | An Obama-only value outside his tenure is not applicable/missing; an observed zero inside the tenure remains a numeric zero. |
 | Category entropy | One event gives 0.0; two equally frequent categories give `ln(2)`; actor/category conventions match. |
 | Signed direction | Values above and below the same historical center produce positive and negative signed robust scores. |
-| Two-sided CUSUM | Positive shift and persistent 120-to-5 downshift are both detectable; negative CUSUM evidence is observable. |
+| Two-sided CUSUM | A single homogeneous synthetic entity series tests positive shift and persistent 120-to-5 downshift; the test does not require Federal Register data inside the seven main-engine features. |
 | Quiet zero periods | Unchanged zero-event/zero-activity quarters emit no new anomaly alert. A zero-event quarter with a real quantitative change remains active. |
 | Classification | `detector_hits >= 1` cannot produce `normal`; the structural/transient distinction follows Section 5. |
 | Divergence pairs | Required columns, archive evidence, score domain, and falsifier are validated. |
