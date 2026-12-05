@@ -37,6 +37,8 @@ class V2SpecificationDocumentationTests(unittest.TestCase):
             "all_presidential_document_count",
             "presidential_document_count",
             "presidential_benchmark",
+            "obama_comparison_series",
+            "source_period",
             "2009-Q1 through 2017-Q1",
             "not_applicable",
             "Bill Clinton",
@@ -170,6 +172,7 @@ class V2RuntimeAcceptanceTests(unittest.TestCase):
             {"period": "1996-Q1", "president": "Bill Clinton", "document_count": 8},
             {"period": "2004-Q1", "president": "George W. Bush", "document_count": 11},
             {"period": "2009-Q1", "president": "Barack Obama", "document_count": 17},
+            {"period": "2016-Q4", "president": "Barack Obama", "document_count": 6},
             {"period": "2017-Q1", "president": "Barack Obama", "document_count": 4},
         ]
         future_records = pre_future_records + [
@@ -180,14 +183,15 @@ class V2RuntimeAcceptanceTests(unittest.TestCase):
         benchmark_without_future = self.engine.build_presidential_benchmark(pre_future_records)
         benchmark_with_future = self.engine.build_presidential_benchmark(future_records)
 
-        self.assertEqual(
-            benchmark_without_future["obama_series"],
-            benchmark_with_future["obama_series"],
-        )
-        self.assertEqual(
-            benchmark_without_future["pre_2009_baseline"],
-            benchmark_with_future["pre_2009_baseline"],
-        )
+        for collection in (
+            "obama_series",
+            "obama_comparison_series",
+            "pre_2009_baseline",
+        ):
+            self.assertEqual(
+                benchmark_without_future[collection],
+                benchmark_with_future[collection],
+            )
 
         obama = {
             row["period"]: row
@@ -198,6 +202,19 @@ class V2RuntimeAcceptanceTests(unittest.TestCase):
         for outside_period in ("1990-Q1", "2008-Q4", "2017-Q2", "2026-Q3"):
             self.assertIsNone(obama[outside_period]["presidential_document_count"])
             self.assertEqual(obama[outside_period]["status"], "not_applicable")
+
+        comparison = {
+            row["period"]: row
+            for row in benchmark_with_future["obama_comparison_series"]
+        }
+        self.assertEqual(comparison["2009-Q2"]["source_period"], "2009-Q1")
+        self.assertEqual(
+            comparison["2009-Q2"]["presidential_document_count"], 17
+        )
+        self.assertEqual(comparison["2017-Q1"]["source_period"], "2016-Q4")
+        self.assertEqual(
+            comparison["2017-Q1"]["presidential_document_count"], 6
+        )
 
         baseline_presidents = {
             row["president"]
