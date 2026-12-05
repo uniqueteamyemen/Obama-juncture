@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import argparse
 import csv
+import errno
 import hashlib
 import html
 import ipaddress
 import json
 import os
 import re
+import socket
+import ssl
 import sys
 import time
 from collections import Counter
@@ -18,6 +21,7 @@ from datetime import date
 from functools import lru_cache
 from html.parser import HTMLParser
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 from urllib.parse import quote, unquote, urlparse, urlunparse
 from urllib.request import Request, urlopen
 
@@ -152,6 +156,30 @@ def _safe_http_url(url: str) -> bool:
         return host not in {"localhost", "localhost.localdomain"} and not host.endswith((".localhost", ".local", ".internal"))
 
 
+def _is_transient_network_error(exc: Exception) -> bool:
+    """Classify retryable transport failures, including TLS and temporary DNS errors."""
+    if isinstance(exc, HTTPError):
+        return False
+    reason = exc.reason if isinstance(exc, URLError) else exc
+    if isinstance(reason, (ssl.SSLError, socket.timeout, TimeoutError, ConnectionError)):
+        return True
+    if isinstance(reason, OSError):
+        retryable_errnos = {
+            errno.ECONNABORTED, errno.ECONNRESET, errno.ECONNREFUSED,
+            errno.EHOSTUNREACH, errno.ENETUNREACH, errno.ETIMEDOUT, errno.EPIPE,
+            getattr(socket, "EAI_AGAIN", -9999),
+        }
+        return reason.errno in retryable_errnos
+    if isinstance(reason, str):
+        detail = reason.casefold()
+        return any(marker in detail for marker in (
+            "timed out", "timeout", "tls", "ssl", "handshake",
+            "connection reset", "connection aborted", "connection refused",
+            "temporary failure in name resolution", "network is unreachable",
+        ))
+    return False
+
+
 @lru_cache(maxsize=256)
 def fetch_source(url: str, timeout: int = 8, retries: int = 2, max_bytes: int = 1_048_576):
     """Fetch once per unique URL; return access, extracted text, detail, and final URL."""
@@ -161,8 +189,8 @@ def fetch_source(url: str, timeout: int = 8, retries: int = 2, max_bytes: int = 
     archive_host = (urlparse(url).hostname or "").lower() == "web.archive.org"
     if archive_host:
         time.sleep(2.5)
-        timeout = max(timeout, 25)
-        retries = max(retries, 3)
+        timeout = max(timeout, 45)
+        retries = max(retries, 5)
     for attempt in range(retries + 1):
         try:
             request = Request(
@@ -195,8 +223,13 @@ def fetch_source(url: str, timeout: int = 8, retries: int = 2, max_bytes: int = 
                 if len(visible) < 80:
                     return "unreadable", visible, "extracted source text is too short", final_url
                 return "accessible", visible[:1_000_000], "", final_url
+        except HTTPError as exc:
+            # HTTP statuses such as 404 are definitive, not transient transport failures.
+            return "unavailable", "", f"HTTP {exc.code}: {exc.reason}", exc.geturl()
         except Exception as exc:
             last_error = f"{type(exc).__name__}: {exc}"
+            if archive_host and not _is_transient_network_error(exc):
+                return "unavailable", "", last_error, ""
             if attempt < retries:
                 if archive_host:
                     time.sleep(10 * (attempt + 1))
@@ -377,9 +410,7 @@ def evaluate_source(row, description, registry, offline=False, create_archive=Fa
                 archive_url, timeout=20, retries=4
             )
             if archive_access != "accessible":
-                # A Wayback outage is recorded, but it cannot invalidate an
-                # accessible, primary-source URL that passed direct screening.
-                warnings.append("archive_snapshot_unavailable: " + archive_detail)
+                blockers.append("archive_snapshot_" + archive_access + ": " + archive_detail)
             elif not same_site_redirect(archive_url, archive_final):
                 blockers.append("archive snapshot redirected away from web.archive.org")
             else:
@@ -647,10 +678,7 @@ def main():
         "manifest": "outputs/artifact_manifest.json",
         "replay_command": REPLAY_COMMAND,
     }, ensure_ascii=False))
-    # Record-level failures remain explicit in gate_results.csv and labels.json.
-    # Exit status signals whether the gate completed and emitted auditable outputs,
-    # not whether every historical event passed the evidence criteria.
-    return 0
+    return 1 if any(result.status != "gate:passed" for result in results) else 0
 
 
 if __name__ == "__main__":
