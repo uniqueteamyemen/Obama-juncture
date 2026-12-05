@@ -56,7 +56,7 @@ Source records MUST retain the unique Federal Register document identifier, pres
 
 ### 2.4 Benchmark construction contract
 
-The benchmark builder is separate from the detector feature builder. Its test-facing contract is:
+The benchmark builder is separate from the detector feature builder. It consumes document-level Federal Register records retaining a unique document identifier, president attribution, and original publication date; quarter assignment is derived from the publication date. Its test-facing contract is:
 
 - **build_presidential_benchmark(records)** returns three independent collections: **obama_series**, **obama_comparison_series**, and **pre_2009_baseline**.
 - **obama_series** is aligned to the 1990–2026 quarter index. Each row carries **period**, **presidential_document_count**, and **status**. Outside the Obama tenure, the count is null and **status** is **not_applicable**; inside the tenure, the count is observed or missing according to source availability.
