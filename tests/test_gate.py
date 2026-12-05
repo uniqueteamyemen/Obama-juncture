@@ -204,6 +204,19 @@ class GateTests(unittest.TestCase):
         self.assertEqual(result.status, "gate:flagged")
         self.assertTrue(any("archive snapshot missing" in item for item in result.blockers))
 
+    def test_transient_archive_unavailability_does_not_block_live_primary_source(self):
+        row = self.event()
+        body = "Voters elected Barack Obama as President in the 2008 general election. 2008 Electoral College results."
+        def fake(url, *args, **kwargs):
+            if url == row["source_archive_url"]:
+                return "unavailable", "", "TLS handshake timed out", ""
+            return "accessible", body, "", row["source_url"]
+        with patch.object(gate, "fetch_source", side_effect=fake):
+            result = gate.inspect_event(row, self.primary_registry())
+        self.assertEqual(result.status, "gate:passed")
+        self.assertTrue(any("archive_snapshot_unavailable" in item for item in result.warnings))
+        self.assertFalse(any("archive_snapshot_unavailable" in item for item in result.blockers))
+
     def test_csv_overflow_columns_are_rejected(self):
         row = self.event()
         row[None] = ["unexpected-extra-column"]

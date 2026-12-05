@@ -481,6 +481,13 @@ def write_csv(path,records,fieldnames=None):
 def run():
     OUT.mkdir(exist_ok=True)
     timeline=read_csv(DATA/"timeline.csv"); anchors=read_csv(DATA/"anchors.csv")
+    run_id=os.getenv("GITHUB_RUN_ID","local")
+    commit_sha=os.getenv("GATE_EVALUATED_SHA",os.getenv("GITHUB_SHA","local/unset"))
+    # Do not inherit provenance files from an earlier CI execution.
+    for stale_name in ("juncture_summary.json","juncture_artifact_manifest.json"):
+        stale_path=OUT/stale_name
+        if stale_path.exists():
+            stale_path.unlink()
     documents_path=DATA/"presidential_documents.csv"
     if not documents_path.exists():
         raise RuntimeError("Missing data/presidential_documents.csv; run scripts/fetch_quantitative.py first")
@@ -546,11 +553,12 @@ def run():
     (OUT/"juncture_report.md").write_text("\n".join(report),encoding="utf-8")
     summary={
         "status":"evaluated" if model.get("status")=="trained" and len(cold)>=3 else "insufficient_evidence",
-        "run_id":os.getenv("GITHUB_RUN_ID","local"),
-        "commit_sha":os.getenv("GATE_EVALUATED_SHA",os.getenv("GITHUB_SHA","local/unset")),
+        "run_id":run_id,
+        "commit_sha":commit_sha,
         "replay_command":REPLAY,
         "timeline_events":len(timeline),
         "quarterly_observations":len(rows),
+        "domain_state_series_fields":list(rows[0]) if rows else [],
         "main_engine_features":list(FEATURES),
         "presidential_documents":len(documents),
         "obama_documents_in_tenure":observed_obama_docs,
@@ -594,6 +602,11 @@ def run():
     }
     (OUT/"juncture_artifact_manifest.json").write_text(json.dumps(manifest,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
     (OUT/"juncture_summary.json").write_text(json.dumps(summary,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+    manifest_check=json.loads((OUT/"juncture_artifact_manifest.json").read_text(encoding="utf-8"))
+    if summary["run_id"] != run_id or summary["commit_sha"] != commit_sha:
+        raise RuntimeError("Juncture summary provenance does not match the evaluated run and commit")
+    if manifest_check.get("run_id") != run_id or manifest_check.get("commit_sha") != commit_sha:
+        raise RuntimeError("Juncture artifact manifest provenance mismatch")
     print(json.dumps(summary,ensure_ascii=False))
     return 0
 

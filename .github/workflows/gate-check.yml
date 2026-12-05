@@ -139,7 +139,7 @@ jobs:
           fi
 
       - name: Run Juncture Detector
-        if: success()
+        if: always() && steps.gate.outcome != 'skipped'
         env:
           GATE_EVALUATED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: python scripts/detect_juncture.py
