@@ -79,6 +79,76 @@ class GateTests(unittest.TestCase):
         self.assertEqual(result.status, "gate:passed")
         self.assertTrue(any("archive snapshot independently screened" in item for item in result.warnings))
 
+    def test_govinfo_live_source_uses_30s_timeout_and_preserves_dual_gate(self):
+        from email.message import Message
+
+        row = self.event()
+        live_url = "https://www.govinfo.gov/app/details/BILLS-109s2259is"
+        archive_url = (
+            "https://web.archive.org/web/20260723173402/"
+            "https://www.govinfo.gov/app/details/BILLS-109s2259is/"
+        )
+        row.update({
+            "event_id": "EVT-0036",
+            "date": "2006-02-08",
+            "event_description": (
+                "Senator Barack Obama introduced S.2259, the Congressional Ethics "
+                "Enforcement Commission Act of 2006, in the United States Senate."
+            ),
+            "source_url": live_url,
+            "source_archive_url": archive_url,
+            "included_reason": "GovInfo records the bill introduction and Obama sponsorship.",
+        })
+        body = row["event_description"]
+
+        class FakeResponse:
+            status = 200
+
+            def __init__(self, url):
+                self.url = url
+                self.headers = Message()
+                self.headers["Content-Type"] = "text/html; charset=utf-8"
+
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def geturl(self): return self.url
+            def read(self, size=-1): return body.encode("utf-8")
+
+        registry = self.primary_registry(live_url)
+        gate.fetch_source.cache_clear()
+        calls = []
+
+        def live_and_archive_success(request, timeout):
+            calls.append((request.full_url, timeout))
+            return FakeResponse(request.full_url)
+
+        with patch.object(gate, "urlopen", side_effect=live_and_archive_success), \
+             patch.object(gate.time, "sleep"):
+            passed = gate.inspect_event(row, registry)
+
+        self.assertEqual(passed.status, "gate:passed")
+        self.assertEqual([url for url, _ in calls], [live_url, archive_url])
+        self.assertGreaterEqual(calls[0][1], 25)
+        self.assertGreaterEqual(calls[1][1], 45)
+
+        # A live-source HTTP 403/404 remains terminal; the archive is not a fallback.
+        for status_code in (403, 404):
+            gate.fetch_source.cache_clear()
+            failed_calls = []
+
+            def live_http_error(request, timeout):
+                failed_calls.append(request.full_url)
+                raise gate.HTTPError(request.full_url, status_code, "Rejected", None, None)
+
+            with patch.object(gate, "urlopen", side_effect=live_http_error), \
+                 patch.object(gate.time, "sleep"):
+                rejected = gate.inspect_event(row, registry)
+
+            self.assertEqual(rejected.status, "gate:quarantined")
+            self.assertEqual(failed_calls, [live_url])
+
+        gate.fetch_source.cache_clear()
+
     def test_invalid_calendar_date_rejected(self):
         self.assertFalse(gate.valid_date("2008-19-44", "day"))
 
