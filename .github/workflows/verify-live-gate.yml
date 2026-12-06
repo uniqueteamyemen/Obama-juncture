@@ -1,0 +1,49 @@
+name: One-off live gate verification
+
+on:
+  push:
+    branches:
+      - verify/live-gate-20261206
+
+permissions:
+  contents: read
+
+jobs:
+  live-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run current evidence gate
+        env:
+          GATE_EVALUATED_SHA: ${{ github.sha }}
+        run: python scripts/run_gate.py --write
+      - name: Report gate status and EVT-0035
+        if: always()
+        run: |
+          python - <<'PY'
+          import csv, json
+          from collections import Counter
+          from pathlib import Path
+          rows = list(csv.DictReader(Path("data/timeline.csv").open(encoding="utf-8-sig", newline="")))
+          counts = Counter(row.get("gate_status", "") for row in rows)
+          print(json.dumps({"event_count": len(rows), "gate_status_counts": dict(counts),
+                            "EVT-0035": next((row for row in rows if row.get("event_id") == "EVT-0035"), None)},
+                           ensure_ascii=False, indent=2))
+          if Path("outputs/gate_summary.md").exists():
+              print(Path("outputs/gate_summary.md").read_text(encoding="utf-8"))
+          PY
+      - name: Upload verification artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-gate-verification
+          path: |
+            data/timeline.csv
+            outputs/
+          if-no-files-found: warn
