@@ -181,7 +181,7 @@ def _is_transient_network_error(exc: Exception) -> bool:
 
 
 @lru_cache(maxsize=256)
-def fetch_source(url: str, timeout: int = 8, retries: int = 2, max_bytes: int = 1_048_576):
+def fetch_source(url: str, timeout: int = 30, retries: int = 2, max_bytes: int = 1_048_576):
     """Fetch once per unique URL; return access, extracted text, detail, and final URL."""
     if not _safe_http_url(url):
         return "invalid", "", "invalid or non-public HTTP(S) URL", ""
