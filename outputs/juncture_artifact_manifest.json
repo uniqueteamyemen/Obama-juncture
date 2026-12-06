@@ -1,11 +1,11 @@
 {
-  "run_id": "47654083645",
-  "commit_sha": "4f14d9cf100648a25bdcc2dedc6a7c20132b19d3",
+  "run_id": "47661886093",
+  "commit_sha": "894b4a1ff225f92a8a508198e00b1ede410781d9",
   "replay_command": "python scripts/fetch_quantitative.py && python -m unittest discover -s tests -v && python scripts/run_gate.py --dry-run && python scripts/detect_juncture.py",
   "inputs": {
-    "data/timeline.csv": "c67aee49a847464cdef1646807137145943a6abc1f0e9a2bc3dc450990796408",
+    "data/timeline.csv": "4027cefe9fc724b42d373c35d649a1331643a0ba0cc4d61ee4687ba3f1d4323c",
     "data/anchors.csv": "4e878f67bbe8990c3541b4aa47eb38858dbeb090ba33a5b5bea386f6f0a30c83",
-    "data/presidential_documents.csv": "93a0e16e4880f905264ad8e39b10b790c9212a1b1e2854e1073e652521cef6f5",
+    "data/presidential_documents.csv": "3c7433f3712cd7441e31029bc714d29b851d8befb4a29ada4540450a189c559b",
     "data/domain_state_series.csv": "d1f2dad159e532c0c64b94d5dd6327a9fca5df2680b598c3f3a2da115e76bae7",
     "scripts/detect_juncture.py": "3a71aa5669da375bccd7fb0f4f73cb91ee5017e3d2d1b742417390d091aa1823"
   },
@@ -18,6 +18,6 @@
     "presidential_benchmark_pre_2009.csv": "6c5f001fd8fa80337c73c03aeb40a136566dc6a3221a6ebbed8992805d4d5546",
     "presidential_benchmark_all_presidents.csv": "c7acc4c6fa673a18cd416125d37b6ab1aff9c03f61785d5b4e69e4565d421132"
   },
-  "artifact_sha256": "dcb158c62c98d307ac8c8805c6f0da90e5b1d8dde6f9a7adeb3a3a24080e52fd",
+  "artifact_sha256": "5c23a9428fcd2fdbf865d028b5065ecfd79b11a6d92f1c7f6b63fa06a5564322",
   "hash_definition": "SHA-256 of the canonical sorted input and output path:digest manifest."
 }

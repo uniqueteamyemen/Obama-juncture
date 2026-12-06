@@ -1,23 +1,23 @@
 {
   "statuses": {
-    "gate:passed": 30,
-    "gate:quarantined": 2
+    "gate:passed": 31,
+    "gate:quarantined": 1
   },
   "flags": {
     "archive snapshot independently screened (overlap=0.818)": 2,
-    "no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors": 12,
+    "no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors": 11,
     "archive snapshot independently screened (overlap=0.714)": 1,
     "archive snapshot independently screened (overlap=1.000)": 5,
-    "archive snapshot independently screened (overlap=0.917)": 4,
+    "archive snapshot independently screened (overlap=0.917)": 5,
     "archive snapshot independently screened (overlap=0.875)": 2,
     "archive snapshot independently screened (overlap=0.857)": 2,
-    "archive snapshot independently screened (overlap=0.889)": 4,
+    "archive snapshot independently screened (overlap=0.889)": 3,
     "archive snapshot independently screened (overlap=0.900)": 2,
     "archive snapshot independently screened (overlap=0.667)": 1,
     "archive snapshot independently screened (overlap=0.800)": 1,
-    "archive snapshot independently screened (overlap=0.909)": 1,
+    "archive snapshot independently screened (overlap=0.909)": 2,
     "archive snapshot independently screened (overlap=0.700)": 1,
-    "source_access_unavailable: TimeoutError: The read operation timed out": 2,
+    "source_access_unavailable: HTTP 403: Forbidden": 1,
     "archive snapshot independently screened (overlap=0.846)": 1,
     "archive snapshot independently screened (overlap=0.750)": 1,
     "archive snapshot independently screened (overlap=0.833)": 1,
