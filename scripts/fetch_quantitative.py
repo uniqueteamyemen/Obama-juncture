@@ -1,122 +1,139 @@
 #!/usr/bin/env python3
-"""Fetch point-in-time-safe quarterly counts of Barack Obama Federal Register Presidential Documents."""
+"""Fetch document-level Federal Register Presidential Documents for a separate benchmark."""
 from __future__ import annotations
 import csv, json, time
-from collections import Counter
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 ROOT=Path(__file__).resolve().parents[1]
-OUT=ROOT/"data"/"quantitative_observations.csv"
+OUT=ROOT/"data"/"presidential_documents.csv"
 API="https://www.federalregister.gov/api/v1/documents.json"
 SOURCE_ID="SRC-054"
 SOURCE_URL=API
-PRESIDENT_SLUG="barack-obama"
 START=date(1994,1,1)
 END=date(2026,9,30)
-VARIABLES=("presidential_document_count","executive_order_count","proclamation_count","presidential_memorandum_count","other_presidential_document_count")
+USER_AGENT="Obama-Juncture-Research/2.0 (reproducible presidential-document benchmark)"
 
-def quarter_key(value):
-    d=date.fromisoformat(value[:10])
-    return f"{d.year}-Q{(d.month-1)//3+1}"
-def quarter_end(key):
-    year=int(key[:4]); q=int(key[-1]); month=q*3
-    return date(year,month,30 if month in (6,9) else (31 if month in (3,12) else 30))
-def document_class(value):
-    v=(value or "").casefold().replace("_"," ").replace("-"," ")
-    if "executive order" in v: return "executive_order"
-    if "proclamation" in v: return "proclamation"
-    if "memorandum" in v: return "presidential_memorandum"
-    return "other_presidential_document"
-def fetch_all():
-    """Fetch one calendar year per API query so no query crosses the 2,000-result cap."""
-    documents=[]
-    for year in range(2009,2018):
-        year_start=date(year,1,1)
-        year_end=date(year,12,31)
-        if year_start<START: year_start=START
-        if year_end>END: year_end=END
-        page=1; pages=None
-        while pages is None or page<=pages:
-            params=[
-                ("conditions[type][]","PRESDOCU"),
-                ("conditions[president][]",PRESIDENT_SLUG),
-                ("conditions[publication_date][gte]",year_start.isoformat()),
-                ("conditions[publication_date][lte]",year_end.isoformat()),
-                ("per_page","1000"),("page",str(page)),("order","oldest"),
-                ("fields[]","document_number"),("fields[]","publication_date"),
-                ("fields[]","subtype"),("fields[]","title"),
-            ]
-            url=API+"?"+urlencode(params)
-            request=Request(url,headers={"User-Agent":"Obama-Juncture-Research/1.0 (reproducible historical series)","Accept":"application/json"})
-            with urlopen(request,timeout=60) as response:
-                payload=json.loads(response.read().decode("utf-8"))
-            results=payload.get("results")
-            if not isinstance(results,list):
-                raise RuntimeError(f"Federal Register API response lacks results for {year}; keys={sorted(payload)}; errors={payload.get('errors')}; message={payload.get('message')}")
-            documents.extend(results)
-            pages=int(payload.get("total_pages",page))
-            if pages>2:
-                raise RuntimeError(f"Annual Federal Register query for {year} unexpectedly exceeds 2,000 results ({pages} pages)")
-            if not results: break
-            page+=1
-            if page<=pages: time.sleep(0.15)
-        print(f"Fetched {year}: {sum(1 for d in documents if d.get('publication_date','').startswith(str(year)))} documents",flush=True)
+def fetch_year(year):
+    year_start=max(START,date(year,1,1)); year_end=min(END,date(year,12,31))
+    if year_start>year_end: return []
+    documents=[]; page=1; total_pages=None
+    while total_pages is None or page<=total_pages:
+        params=[
+            ("conditions[type][]","PRESDOCU"),
+            ("conditions[publication_date][gte]",year_start.isoformat()),
+            ("conditions[publication_date][lte]",year_end.isoformat()),
+            ("per_page","1000"),("page",str(page)),("order","oldest"),
+            ("fields[]","document_number"),("fields[]","publication_date"),
+            ("fields[]","president"),("fields[]","subtype"),
+            ("fields[]","title"),("fields[]","html_url"),
+        ]
+        url=API+"?"+urlencode(params)
+        request=Request(url,headers={"User-Agent":USER_AGENT,"Accept":"application/json"})
+        with urlopen(request,timeout=60) as response:
+            payload=json.loads(response.read().decode("utf-8"))
+        results=payload.get("results")
+        if not isinstance(results,list):
+            raise RuntimeError(
+                f"Federal Register API response lacks results for {year}; "
+                f"keys={sorted(payload)}; errors={payload.get('errors')}; message={payload.get('message')}"
+            )
+        documents.extend(results)
+        total_pages=int(payload.get("total_pages",page))
+        if total_pages>2:
+            raise RuntimeError(
+                f"Annual Presidential Document query for {year} exceeds 2,000 results "
+                f"({total_pages} pages); split this year into smaller date ranges."
+            )
+        if not results: break
+        page+=1
+        if page<=total_pages: time.sleep(0.15)
     return documents
-def build_rows(documents):
-    counts=Counter()
-    seen=set()
+
+def fetch_all():
+    documents=[]
+    for year in range(1994,2027):
+        year_docs=fetch_year(year)
+        documents.extend(year_docs)
+        print(f"Fetched {year}: {len(year_docs)} Presidential Documents",flush=True)
+        time.sleep(0.1)
+    return documents
+
+def build_rows(documents,extracted_at=None):
+    extracted_at=extracted_at or datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    rows=[]; seen={}
     for doc in documents:
-        published=doc.get("publication_date")
-        if not published: raise RuntimeError("Presidential document missing publication_date")
-        d=date.fromisoformat(published[:10])
-        if not START<=d<=END: continue
-        number=doc.get("document_number")
-        if number and number in seen: continue
-        if number: seen.add(number)
-        q=quarter_key(published)
-        counts[(q,"presidential_document_count")]+=1
-        counts[(q,document_class(doc.get("subtype")))]+=1
-    rows=[]
-    year=1994; quarter=1
-    while (year,quarter)<=(2026,3):
-        q=f"{year}-Q{quarter}"
-        total=counts[(q,"presidential_document_count")]
-        sub=sum(counts[(q,v)] for v in ("executive_order","proclamation","presidential_memorandum"))
-        values={
-            "presidential_document_count":total,
-            "executive_order_count":counts[(q,"executive_order")],
-            "proclamation_count":counts[(q,"proclamation")],
-            "presidential_memorandum_count":counts[(q,"presidential_memorandum")],
-            "other_presidential_document_count":max(0,total-sub),
+        document_id=(doc.get("document_number") or "").strip()
+        if not document_id: raise RuntimeError("Federal Register Presidential Document missing document_number")
+        publication_date=(doc.get("publication_date") or "").strip()
+        if not publication_date: raise RuntimeError(f"Federal Register document {document_id} missing publication_date")
+        published=date.fromisoformat(publication_date[:10])
+        if not START<=published<=END: continue
+        president_value=doc.get("president")
+        if isinstance(president_value,str):
+            president=president_value.strip()
+            president_identifier=""
+        elif isinstance(president_value,dict):
+            president=(president_value.get("name") or "").strip()
+            president_identifier=(president_value.get("identifier") or "").strip()
+            if not president:
+                raise RuntimeError(
+                    f"Federal Register document {document_id} has malformed president object; "
+                    f"keys={sorted(president_value)}"
+                )
+        else:
+            raise RuntimeError(
+                f"Federal Register document {document_id} has unsupported president field type: "
+                f"{type(president_value).__name__}"
+            )
+        if not president: raise RuntimeError(f"Federal Register document {document_id} missing president attribution")
+        identity=(president_identifier,president)
+        candidate={
+            "document_id":document_id,"president":president,
+            "president_identifier":president_identifier,
+            "publication_date":published.isoformat(),
+            "subtype":(doc.get("subtype") or "").strip(),
+            "title":(doc.get("title") or "").strip(),
+            "source_url":(doc.get("html_url") or SOURCE_URL).strip(),
+            "source_id":SOURCE_ID,"query_start":START.isoformat(),
+            "query_end":END.isoformat(),"extracted_at":extracted_at,
         }
-        asof=quarter_end(q).isoformat()+"T23:59:59Z"
-        for variable in VARIABLES:
-            rows.append({
-                "observation_id":f"FR-{q}-{variable.upper()}",
-                "period":q,"variable":variable,"value":values[variable],"unit":"documents",
-                "source_id":SOURCE_ID,"source_url":SOURCE_URL,"as_of_timestamp":asof,
-                "temporal_admissibility":("published_by_period_end; detector_uses_one_quarter_lag" if 2009<=year<=2017 else "published_by_period_end_structural_zero; Obama_not_in_office"),
-                "used_in_detector":"true",
-                "notes":("Federal Register API filter: president=barack-obama; type=PRESDOCU; grouped by publication_date; detector applies a one-quarter lag." if 2009<=year<=2017 else "Structural zero: Barack Obama was not President during this quarter; the Obama-only Federal Register filter therefore yields no Presidential Documents."),
-            })
-        quarter+=1
-        if quarter==5: year+=1; quarter=1
-    expected=131*len(VARIABLES)
-    if len(rows)!=expected: raise RuntimeError(f"Expected {expected} quarterly observations, got {len(rows)}")
-    if sum(1 for r in rows if r["variable"]=="presidential_document_count" and int(r["value"])>0)<20:
-        raise RuntimeError("Federal Register response appears incomplete: fewer than 80 active quarters")
+        if document_id in seen:
+            previous_identity,previous_index=seen[document_id]
+            if previous_identity!=identity:
+                raise RuntimeError(f"Conflicting duplicate Federal Register document number: {document_id}")
+            previous_date=date.fromisoformat(rows[previous_index]["publication_date"])
+            if published<previous_date:
+                rows[previous_index]=candidate
+            continue
+        seen[document_id]=(identity,len(rows))
+        rows.append(candidate)
+    rows.sort(key=lambda row:(row["publication_date"],row["document_id"]))
+    if not rows:
+        raise RuntimeError("Federal Register returned no Presidential Documents; refusing an empty successful benchmark.")
     return rows
+
 def main():
-    documents=fetch_all()
-    rows=build_rows(documents)
-    fields=["observation_id","period","variable","value","unit","source_id","source_url","as_of_timestamp","temporal_admissibility","used_in_detector","notes"]
+    rows=build_rows(fetch_all())
+    fields=[
+        "document_id","president","president_identifier","publication_date","subtype","title","source_url",
+        "source_id","query_start","query_end","extracted_at",
+    ]
     OUT.parent.mkdir(exist_ok=True)
-    with OUT.open("w",encoding="utf-8",newline="") as f:
-        writer=csv.DictWriter(f,fieldnames=fields);writer.writeheader();writer.writerows(rows)
-    print(json.dumps({"source":"Federal Register API Obama Presidential Documents","president_filter":PRESIDENT_SLUG,"documents":len(documents),"quarterly_periods":131,
-        "variables":len(VARIABLES),"observations":len(rows),"used_in_detector":True,
-        "lag":"one completed quarter","first_period":"1994-Q1","last_period":"2026-Q3","fetched_years":"2009-2017","structural_zero_periods":"1994-Q1–2008-Q4 and 2017-Q2–2026-Q3"},ensure_ascii=False))
-if __name__=="__main__": main()
+    with OUT.open("w",encoding="utf-8",newline="") as stream:
+        writer=csv.DictWriter(stream,fieldnames=fields,lineterminator="\n")
+        writer.writeheader();writer.writerows(rows)
+    presidents=sorted({row["president"] for row in rows})
+    print(json.dumps({
+        "source":"Federal Register API Presidential Documents","source_id":SOURCE_ID,
+        "president_filter":None,"document_count":len(rows),"presidents":presidents,
+        "first_publication_date":rows[0]["publication_date"],"last_publication_date":rows[-1]["publication_date"],
+        "period_start":START.isoformat(),"period_end":END.isoformat(),
+        "output":"data/presidential_documents.csv","detector_input":False,
+    },ensure_ascii=False))
+    return 0
+
+if __name__=="__main__":
+    raise SystemExit(main())

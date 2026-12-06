@@ -189,11 +189,52 @@ class GateTests(unittest.TestCase):
 
     def test_archive_url_must_point_to_the_same_source(self):
         row = self.event()
-        self.assertTrue(gate.archive_snapshot_matches(row["source_url"], row["source_archive_url"]))
+        archived_url = row["source_archive_url"]
+        self.assertTrue(gate.archive_snapshot_matches(row["source_url"], archived_url))
         self.assertFalse(gate.archive_snapshot_matches(
             row["source_url"],
             "https://web.archive.org/web/20200101000000/https://example.org/different-source",
         ))
+
+        # Wayback retries transport/TLS exceptions with the extended budget,
+        # but an HTTP 404 is a definitive archive failure and is not retried.
+        from email.message import Message
+
+        class FakeResponse:
+            status = 200
+            headers = Message()
+            headers.set_type("text/html")
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def geturl(self): return archived_url
+            def read(self, size=-1):
+                return (b"<html><body>This archived source contains independently verifiable "
+                        b"historical evidence and enough visible text for the archive extraction contract.</body></html>")
+
+        gate.fetch_source.cache_clear()
+        attempts = []
+        def network_then_success(*args, **kwargs):
+            attempts.append(kwargs["timeout"])
+            if len(attempts) <= 5:
+                raise gate.URLError(gate.ssl.SSLError("TLS handshake timed out"))
+            return FakeResponse()
+        with patch.object(gate, "urlopen", side_effect=network_then_success), patch.object(gate.time, "sleep"):
+            access, _, _, _ = gate.fetch_source(archived_url, timeout=20, retries=4)
+        self.assertEqual(access, "accessible")
+        self.assertEqual(len(attempts), 6)
+        self.assertTrue(all(timeout >= 45 for timeout in attempts))
+
+        gate.fetch_source.cache_clear()
+        attempts.clear()
+        def http_not_found(*args, **kwargs):
+            attempts.append(kwargs["timeout"])
+            raise gate.HTTPError(archived_url, 404, "Not Found", None, None)
+        with patch.object(gate, "urlopen", side_effect=http_not_found), patch.object(gate.time, "sleep"):
+            access, _, detail, _ = gate.fetch_source(archived_url, timeout=20, retries=4)
+        self.assertEqual(access, "unavailable")
+        self.assertEqual(len(attempts), 1)
+        self.assertIn("404", detail)
+        gate.fetch_source.cache_clear()
 
     def test_missing_archive_blocks_event_pass(self):
         row = self.event()
@@ -203,6 +244,18 @@ class GateTests(unittest.TestCase):
             result = gate.inspect_event(row, self.primary_registry())
         self.assertEqual(result.status, "gate:flagged")
         self.assertTrue(any("archive snapshot missing" in item for item in result.blockers))
+
+        # An accessible live source still cannot pass while its required archive is unavailable.
+        row = self.event()
+        body = "Voters elected Barack Obama as President in the 2008 general election. 2008 Electoral College results."
+        def unavailable_archive(url, *args, **kwargs):
+            if url == row["source_archive_url"]:
+                return "unavailable", "", "HTTP 404: Not Found", row["source_archive_url"]
+            return "accessible", body, "", row["source_url"]
+        with patch.object(gate, "fetch_source", side_effect=unavailable_archive):
+            unavailable = gate.inspect_event(row, self.primary_registry())
+        self.assertEqual(unavailable.status, "gate:flagged")
+        self.assertTrue(any("archive_snapshot_unavailable" in item for item in unavailable.blockers))
 
     def test_csv_overflow_columns_are_rejected(self):
         row = self.event()
