@@ -1,16 +1,15 @@
 # Evidence Gate Summary
 
-Generated: 2026-12-06 14:53:57 UTC
-Run ID: 47661886093
-Commit SHA: 894b4a1ff225f92a8a508198e00b1ede410781d9
+Generated: 2026-12-06 15:51:21 UTC
+Run ID: 47667904913
+Commit SHA: eb5c30fbb349d45f59bb88b8a8ecaf9011b2a4a2
 Records: 32
-Passed: 31/32 (96.9%)
+Passed: 32/32 (100.0%)
 
 ## Status distribution
 | Status | Count |
 |---|---:|
-| gate:passed | 31 |
-| gate:quarantined | 1 |
+| gate:passed | 32 |
 
 ## Findings
 | Record | Kind | Status | Issues / blockers / warnings |
@@ -39,7 +38,7 @@ Passed: 31/32 (96.9%)
 | EVT-0029 | event | gate:passed | no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=0.700) |
 | EVT-0030 | event | gate:passed | archive snapshot independently screened (overlap=0.900) |
 | EVT-0031 | event | gate:passed | archive snapshot independently screened (overlap=1.000) |
-| EVT-0035 | event | gate:quarantined | source_access_unavailable: HTTP 403: Forbidden |
+| EVT-0035 | event | gate:passed | no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=0.889) |
 | EVT-0036 | event | gate:passed | archive snapshot independently screened (overlap=0.917) |
 | EVT-0037 | event | gate:passed | archive snapshot independently screened (overlap=0.909) |
 | EVT-0038 | event | gate:passed | no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=0.846) |

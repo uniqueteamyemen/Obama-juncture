@@ -1,6 +1,6 @@
 # Evidence Gate Detailed Report
 
-Generated: 2026-12-06 14:53:57 UTC
+Generated: 2026-12-06 15:51:21 UTC
 
 ## EVT-0001 — event — gate:passed
 - Description: Barack Obama delivered the keynote address at the Democratic National Convention in Boston, Massachusetts.
@@ -290,17 +290,17 @@ Generated: 2026-12-06 14:53:57 UTC
 - Blockers: None
 - Advisory warnings: archive snapshot independently screened (overlap=1.000)
 
-## EVT-0035 — event — gate:quarantined
+## EVT-0035 — event — gate:passed
 - Description: Barack Obama won the Democratic primary for the 2004 Illinois U.S. Senate election on March 16, 2004 with 52.77 percent of the vote (655,923 votes).
 - Source: https://www.elections.il.gov/ElectionOperations/ElectionVoteTotals.aspx?ID=oYoa3FYF460%3D&OfficeType=LpWf6lpbWOfBN3kEuxRi3A%3D%3D
 - Final URL: https://www.elections.il.gov/ElectionOperations/ElectionVoteTotals.aspx?ID=oYoa3FYF460%3D&OfficeType=LpWf6lpbWOfBN3kEuxRi3A%3D%3D
-- Archive URL: NOT_AVAILABLE
-- Source access: unavailable
-- Text overlap: NOT_CHECKED
-- Evidence profile: NOT_CHECKED
-- Issues: source_access_unavailable: HTTP 403: Forbidden
+- Archive URL: https://web.archive.org/web/20261203200115/https://www.elections.il.gov/ElectionOperations/ElectionVoteTotals.aspx?ID=oYoa3FYF460%3D&OfficeType=LpWf6lpbWOfBN3kEuxRi3A%3D%3D
+- Source access: accessible
+- Text overlap: 0.889
+- Evidence profile: {"matched_tokens": ["16", "2004", "52", "655", "77", "923", "barack", "democratic", "election", "illinois", "obama", "percent", "primary", "senate", "vote", "votes"], "missing_numeric_anchors": [], "missing_tokens": ["march", "won"], "phrase_match": "", "source_excerpt": ""}
+- Issues: None
 - Blockers: None
-- Advisory warnings: None
+- Advisory warnings: no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=0.889)
 
 ## EVT-0036 — event — gate:passed
 - Description: Senator Barack Obama introduced S.2259, the Congressional Ethics Enforcement Commission Act of 2006, in the United States Senate.
