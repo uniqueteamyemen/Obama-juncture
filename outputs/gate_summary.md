@@ -1,15 +1,16 @@
 # Evidence Gate Summary
 
-Generated: 2026-12-05 21:02:56 UTC
-Run ID: 47567037298
-Commit SHA: e235a2d5d3085d1eb52bb4cfd09829907fc5ad6f
+Generated: 2026-12-06 13:39:55 UTC
+Run ID: 47654083645
+Commit SHA: 4f14d9cf100648a25bdcc2dedc6a7c20132b19d3
 Records: 32
-Passed: 32/32 (100.0%)
+Passed: 30/32 (93.8%)
 
 ## Status distribution
 | Status | Count |
 |---|---:|
-| gate:passed | 32 |
+| gate:passed | 30 |
+| gate:quarantined | 2 |
 
 ## Findings
 | Record | Kind | Status | Issues / blockers / warnings |
@@ -39,8 +40,8 @@ Passed: 32/32 (100.0%)
 | EVT-0030 | event | gate:passed | archive snapshot independently screened (overlap=0.900) |
 | EVT-0031 | event | gate:passed | archive snapshot independently screened (overlap=1.000) |
 | EVT-0035 | event | gate:passed | no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=0.889) |
-| EVT-0036 | event | gate:passed | archive snapshot independently screened (overlap=0.917) |
-| EVT-0037 | event | gate:passed | archive snapshot independently screened (overlap=0.909) |
+| EVT-0036 | event | gate:quarantined | source_access_unavailable: TimeoutError: The read operation timed out |
+| EVT-0037 | event | gate:quarantined | source_access_unavailable: TimeoutError: The read operation timed out |
 | EVT-0038 | event | gate:passed | no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=0.846) |
 | EVT-0039 | event | gate:passed | archive snapshot independently screened (overlap=0.750) |
 | EVT-0040 | event | gate:passed | archive snapshot independently screened (overlap=0.833) |

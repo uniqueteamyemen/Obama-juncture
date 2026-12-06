@@ -1,23 +1,43 @@
 {
   "status": "evaluated",
-  "run_id": "47567037298",
-  "commit_sha": "e235a2d5d3085d1eb52bb4cfd09829907fc5ad6f",
+  "run_id": "47654083645",
+  "commit_sha": "4f14d9cf100648a25bdcc2dedc6a7c20132b19d3",
   "replay_command": "python scripts/fetch_quantitative.py && python -m unittest discover -s tests -v && python scripts/run_gate.py --dry-run && python scripts/detect_juncture.py",
   "timeline_events": 32,
   "quarterly_observations": 148,
-  "quantitative_observations": 655,
-  "quantitative_periods": 131,
-  "quantitative_dependent_variable": "presidential_document_count",
-  "quantitative_lag": "one completed quarter",
+  "domain_state_series_fields": [
+    "quarter",
+    "event_count",
+    "event_density",
+    "formative_share",
+    "exerted_share",
+    "bidirectional_share",
+    "impact_scope_mean",
+    "actor_diversity",
+    "category_diversity",
+    "observation_status"
+  ],
+  "main_engine_features": [
+    "event_density",
+    "formative_share",
+    "exerted_share",
+    "bidirectional_share",
+    "impact_scope_mean",
+    "actor_diversity",
+    "category_diversity"
+  ],
+  "presidential_documents": 8582,
+  "obama_documents_in_tenure": 2136,
+  "pre_2009_baseline_documents": 3338,
+  "presidential_benchmark_periods": 131,
   "training_anchor_count": 3,
   "training_rule": {
     "status": "trained",
     "weights": {
-      "event_density": 0.06063980028294379,
-      "formative_share": 0.05112628231047207,
-      "exerted_share": 0.25563141155236035,
-      "impact_scope_mean": 0.35992902746572336,
-      "category_diversity": 0.2726734783885004
+      "event_density": 0.08337355847905469,
+      "formative_share": 0.07029343876694366,
+      "exerted_share": 0.3514671938347183,
+      "impact_scope_mean": 0.4948658089192834
     },
     "centers": {
       "event_density": {
@@ -43,15 +63,9 @@
         "scale": 0.25,
         "direction": 1,
         "training_effect": 4.4
-      },
-      "category_diversity": {
-        "negative_median": 0.0,
-        "scale": 0.1,
-        "direction": 1,
-        "training_effect": 3.333333
       }
     },
-    "threshold": 6.299322723433534,
+    "threshold": 4.911945093976405,
     "training_contrast": "positive_precursor_q75_vs_negative_control_median",
     "positive_samples": 12,
     "negative_samples": 54,
@@ -82,37 +96,28 @@
   "cold_test_hit_rate": 0.833333,
   "cold_test_false_positive_rate": 0.09434,
   "cold_test_control_quarters": 53,
-  "zero_event_anomaly_classifications": 5,
+  "zero_event_anomaly_classifications": 0,
   "zero_event_inactive_rule_false_hits": 0,
   "training_precursor_nonzero_scores": 5,
   "training_precursor_rule_hits": 5,
   "training_precursor_rows": 12,
   "zero_event_quiet_false_alerts": 0,
-  "features": [
-    "event_density",
-    "formative_share",
-    "exerted_share",
-    "bidirectional_share",
-    "impact_scope_mean",
-    "actor_diversity",
-    "category_diversity",
-    "presidential_document_count_log1p_lag1",
-    "executive_order_count_log1p_lag1",
-    "proclamation_count_log1p_lag1",
-    "presidential_memorandum_count_log1p_lag1"
-  ],
   "files": {
-    "juncture_signals.csv": "dd2d1a84af94fa2ccfbcd8453a0beec6171d1ba68d85e90a11fbcb85629ac063",
-    "juncture_precursors.csv": "719be522302943c9fef98204bbd7481587631ae2fddc5d5d72d3e6669341f4c0",
-    "juncture_report.md": "c851732d8518526a3d1757ed5502cc7aeef64b9f04645adcb2a6d6d2ff615f54"
+    "juncture_signals.csv": "965ccbfd31db0d9957a65b4f165fd154c1e824899b32ab92802b260a6b110c5a",
+    "juncture_precursors.csv": "a45cb152283c0c34b6e3f52c4c2f02569b7aa59f5d860b6a904d0ed02356997e",
+    "juncture_report.md": "5e21c1b4912a5ee312e9d60cd271fcdbbb30c4df3cf3e9763227d4b9f96779b3",
+    "presidential_benchmark_obama.csv": "604ff7731a093dbff167af008bf229bb215d2678978a59f9d935091cbadd3128",
+    "presidential_benchmark_obama_comparison.csv": "d170e477b0e12d5dada058bbd4e6b7b335fd1552ed1b5c18b91453c19b0ea7bf",
+    "presidential_benchmark_pre_2009.csv": "6c5f001fd8fa80337c73c03aeb40a136566dc6a3221a6ebbed8992805d4d5546",
+    "presidential_benchmark_all_presidents.csv": "c7acc4c6fa673a18cd416125d37b6ab1aff9c03f61785d5b4e69e4565d421132"
   },
   "inputs": {
-    "data/timeline.csv": "f544bb55f94580f3f806d795825a6ca8dfa30ca8ddafec208d293f9f6462a94a",
+    "data/timeline.csv": "c67aee49a847464cdef1646807137145943a6abc1f0e9a2bc3dc450990796408",
     "data/anchors.csv": "4e878f67bbe8990c3541b4aa47eb38858dbeb090ba33a5b5bea386f6f0a30c83",
-    "data/quantitative_observations.csv": "b1f06955c172276884212989dd6ab36a7ec826c871e47e14d0278fed0f70fda4",
-    "data/domain_state_series.csv": "03a9d46d62f80f4d53c351c2546a27695c5b0d833b1b157f0d80d7f006316c59",
-    "scripts/detect_juncture.py": "e1c1cb25ce7316af7ca51886d646feab5b1af8b32562b4f4536987177bd3217e"
+    "data/presidential_documents.csv": "93a0e16e4880f905264ad8e39b10b790c9212a1b1e2854e1073e652521cef6f5",
+    "data/domain_state_series.csv": "d1f2dad159e532c0c64b94d5dd6327a9fca5df2680b598c3f3a2da115e76bae7",
+    "scripts/detect_juncture.py": "3a71aa5669da375bccd7fb0f4f73cb91ee5017e3d2d1b742417390d091aa1823"
   },
-  "artifact_sha256": "2c39ee5b4fbd93192ac95927e6a5b9263d4ddb18fc75b39dcf881e36daf43abb",
+  "artifact_sha256": "dcb158c62c98d307ac8c8805c6f0da90e5b1d8dde6f9a7adeb3a3a24080e52fd",
   "artifact_manifest": "outputs/juncture_artifact_manifest.json"
 }

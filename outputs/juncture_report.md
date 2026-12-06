@@ -2,7 +2,11 @@
 
 - Timeline records: 32
 - Quarterly observations: 148
-- Quantitative observations: 655 across 131 quarters
+- Main-engine features: event_density, formative_share, exerted_share, bidirectional_share, impact_scope_mean, actor_diversity, category_diversity
+- Main-engine Federal Register features: 0
+- Federal Register documents retained in separate benchmark: 8582
+- Obama presidential documents in tenure: 2136
+- Pre-2009 Clinton/Bush benchmark documents: 3338
 - Training anchors: 3
 - Cold-test anchors: 6
 - Training precursor quarters with nonzero learned scores: 5/12
@@ -10,27 +14,28 @@
 - Cold-test anchors detected by learned precursor rule: 5/6
 - Cold-test hit rate: 0.833333
 - False-positive rate outside cold-test windows after training cutoff: 0.09434
-- Zero-event anomaly classifications: 5
-- Zero-event quiet-quarter false alerts: 0
-- Zero-event inactive-rule false hits: 0
+- Zero-event anomaly classifications: 0
+- Zero-event quiet-quarter alerts: 0
+- Zero-event inactive-rule hits: 0
 
 ## Method
-- The quantitative dependent variable is the count of Barack Obama Presidential Documents published in the Federal Register, grouped by publication quarter and lagged one full quarter.
-- Quantitative observations are published-period counts; the detector uses the immediately preceding completed quarter (t-1).
-- Event-derived and quantitative features are calibrated using past observations only; sparse feature scales have explicit resolution floors and no 8.0 clipping.
-- Page-Hinkley and two-sided CUSUM reset immediately when the composite returns to or below its past median or no new event/quantitative movement is present.
-- Reverse mining learns feature directions, relative weights, and a threshold using train_precutoff anchors only; cold-test anchors never fit the rule.
-- Cold-test evaluation counts rule hits strictly in quarters 1–4 before each anchor, excluding the anchor quarter.
+- Main detector and precursor-rule training use only the seven Obama-event-derived features.
+- Federal Register documents are deduplicated by document identifier, attributed by publication date and president, and persisted in separate benchmark files.
+- Obama presidential-document counts are restricted to 2009-01-20 through 2017-01-19; values outside the tenure are not_applicable.
+- Obama point-in-time comparisons use the immediately preceding completed quarter and do not use the evaluated quarter.
+- The pre-2009 comparison cohort contains only Bill Clinton and George W. Bush records inside their completed tenures.
+- Detector features, robust scales, and precursor-rule parameters use past observations only; cold-test anchors never fit the rule.
+- Signed robust scores preserve direction; independent positive/negative CUSUM channels accumulate only when an observed event-feature change occurs.
+- Consecutive quiet zero-event quarters have no active signal; a real transition from nonzero event features to zero remains an observed change.
 
 ## Training rule
 {
   "status": "trained",
   "weights": {
-    "event_density": 0.06063980028294379,
-    "formative_share": 0.05112628231047207,
-    "exerted_share": 0.25563141155236035,
-    "impact_scope_mean": 0.35992902746572336,
-    "category_diversity": 0.2726734783885004
+    "event_density": 0.08337355847905469,
+    "formative_share": 0.07029343876694366,
+    "exerted_share": 0.3514671938347183,
+    "impact_scope_mean": 0.4948658089192834
   },
   "centers": {
     "event_density": {
@@ -56,15 +61,9 @@
       "scale": 0.25,
       "direction": 1,
       "training_effect": 4.4
-    },
-    "category_diversity": {
-      "negative_median": 0.0,
-      "scale": 0.1,
-      "direction": 1,
-      "training_effect": 3.333333
     }
   },
-  "threshold": 6.299322723433534,
+  "threshold": 4.911945093976405,
   "training_contrast": "positive_precursor_q75_vs_negative_control_median",
   "positive_samples": 12,
   "negative_samples": 54,
@@ -92,6 +91,6 @@
 }
 
 ## Limitations
-Federal Register Obama-document volume is an administration-level activity indicator, not a direct measure of Obama's personal decisions. It is used as a contextual quantitative dependent variable and is explicitly lagged one quarter. Event-derived features remain case-specific and are not interpreted causally.
+Federal Register benchmark data is descriptive and is never interpreted as a direct measure of Obama's personal influence or included in the main event detector.
 
-Replay: `python scripts/fetch_quantitative.py && python -m unittest discover -s tests -v && python scripts/run_gate.py --dry-run && python scripts/detect_juncture.py`
+Replay: python scripts/fetch_quantitative.py && python -m unittest discover -s tests -v && python scripts/run_gate.py --dry-run && python scripts/detect_juncture.py

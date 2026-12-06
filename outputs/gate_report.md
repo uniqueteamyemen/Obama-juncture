@@ -1,6 +1,6 @@
 # Evidence Gate Detailed Report
 
-Generated: 2026-12-05 21:02:56 UTC
+Generated: 2026-12-06 13:39:55 UTC
 
 ## EVT-0001 — event — gate:passed
 - Description: Barack Obama delivered the keynote address at the Democratic National Convention in Boston, Massachusetts.
@@ -302,29 +302,29 @@ Generated: 2026-12-05 21:02:56 UTC
 - Blockers: None
 - Advisory warnings: no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=0.889)
 
-## EVT-0036 — event — gate:passed
+## EVT-0036 — event — gate:quarantined
 - Description: Senator Barack Obama introduced S.2259, the Congressional Ethics Enforcement Commission Act of 2006, in the United States Senate.
 - Source: https://www.govinfo.gov/app/details/BILLS-109s2259is
-- Final URL: https://www.govinfo.gov/app/details/BILLS-109s2259is
-- Archive URL: https://web.archive.org/web/20260723173402/https://www.govinfo.gov/app/details/BILLS-109s2259is/
-- Source access: accessible
-- Text overlap: 0.917
-- Evidence profile: {"matched_tokens": ["2006", "2259", "act", "barack", "commission", "congressional", "enforcement", "ethics", "introduced", "obama", "senate"], "missing_numeric_anchors": [], "missing_tokens": ["senator"], "phrase_match": "Congressional Ethics Enforcement Commission Act of", "source_excerpt": "PREMIS ZIP Actions Toggle Actions section Browse Congressional Bills Help CGP Record S. 2259 (IS) - Congressional Ethics Enforcement Commission Act of 2006 Summary Related Documents Category Bills and Statutes Collection Congressional Bills SuDoc Class Number Y 1.6: Y 1.4/1: Congress Number 109th Congress Congress Session 2nd Se"}
-- Issues: None
+- Final URL: NOT_AVAILABLE
+- Archive URL: NOT_AVAILABLE
+- Source access: unavailable
+- Text overlap: NOT_CHECKED
+- Evidence profile: NOT_CHECKED
+- Issues: source_access_unavailable: TimeoutError: The read operation timed out
 - Blockers: None
-- Advisory warnings: archive snapshot independently screened (overlap=0.917)
+- Advisory warnings: None
 
-## EVT-0037 — event — gate:passed
+## EVT-0037 — event — gate:quarantined
 - Description: Senator Barack Obama introduced S.2261, the Transparency and Integrity in Earmarks Act of 2006, in the United States Senate.
 - Source: https://www.govinfo.gov/app/details/BILLS-109s2261is
-- Final URL: https://www.govinfo.gov/app/details/BILLS-109s2261is
-- Archive URL: https://web.archive.org/web/20261203194601/https://www.govinfo.gov/app/details/BILLS-109s2261is
-- Source access: accessible
-- Text overlap: 0.909
-- Evidence profile: {"matched_tokens": ["2006", "2261", "act", "barack", "earmarks", "integrity", "introduced", "obama", "senate", "transparency"], "missing_numeric_anchors": [], "missing_tokens": ["senator"], "phrase_match": "Transparency and Integrity in Earmarks Act of", "source_excerpt": "PREMIS ZIP Actions Toggle Actions section Browse Congressional Bills Help CGP Record S. 2261 (IS) - Transparency and Integrity in Earmarks Act of 2006 Summary Related Documents Category Bills and Statutes Collection Congressional Bills SuDoc Class Number Y 1.6: Y 1.4/1: Congress Number 109th Congress Congress Session 2nd Se"}
-- Issues: None
+- Final URL: NOT_AVAILABLE
+- Archive URL: NOT_AVAILABLE
+- Source access: unavailable
+- Text overlap: NOT_CHECKED
+- Evidence profile: NOT_CHECKED
+- Issues: source_access_unavailable: TimeoutError: The read operation timed out
 - Blockers: None
-- Advisory warnings: archive snapshot independently screened (overlap=0.909)
+- Advisory warnings: None
 
 ## EVT-0038 — event — gate:passed
 - Description: Senator Barack Obama voted Nay on Senate passage of S.Con.Res.83 on March 16, 2006.
