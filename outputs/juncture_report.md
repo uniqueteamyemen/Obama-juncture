@@ -1,6 +1,6 @@
 # Juncture Detection Report
 
-- Timeline records: 32
+- Timeline records: 47
 - Quarterly observations: 148
 - Main-engine features: event_density, formative_share, exerted_share, bidirectional_share, impact_scope_mean, actor_diversity, category_diversity
 - Main-engine Federal Register features: 0
@@ -13,7 +13,7 @@
 - Training precursor quarters above the learned-rule threshold: 5/12
 - Cold-test anchors detected by learned precursor rule: 5/6
 - Cold-test hit rate: 0.833333
-- False-positive rate outside cold-test windows after training cutoff: 0.09434
+- False-positive rate outside cold-test windows after training cutoff: 0.150943
 - Zero-event anomaly classifications: 0
 - Zero-event quiet-quarter alerts: 0
 - Zero-event inactive-rule hits: 0

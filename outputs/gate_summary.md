@@ -1,16 +1,15 @@
 # Evidence Gate Summary
 
-Generated: 2026-12-06 14:53:57 UTC
-Run ID: 47661886093
-Commit SHA: 894b4a1ff225f92a8a508198e00b1ede410781d9
-Records: 32
-Passed: 31/32 (96.9%)
+Generated: 2026-12-07 15:00:31 UTC
+Run ID: 47844861100
+Commit SHA: d05dcbd6d89061cb9cec4e6279e69e87a9d9ba4f
+Records: 47
+Passed: 47/47 (100.0%)
 
 ## Status distribution
 | Status | Count |
 |---|---:|
-| gate:passed | 31 |
-| gate:quarantined | 1 |
+| gate:passed | 47 |
 
 ## Findings
 | Record | Kind | Status | Issues / blockers / warnings |
@@ -39,7 +38,7 @@ Passed: 31/32 (96.9%)
 | EVT-0029 | event | gate:passed | no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=0.700) |
 | EVT-0030 | event | gate:passed | archive snapshot independently screened (overlap=0.900) |
 | EVT-0031 | event | gate:passed | archive snapshot independently screened (overlap=1.000) |
-| EVT-0035 | event | gate:quarantined | source_access_unavailable: HTTP 403: Forbidden |
+| EVT-0035 | event | gate:passed | no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=0.889) |
 | EVT-0036 | event | gate:passed | archive snapshot independently screened (overlap=0.917) |
 | EVT-0037 | event | gate:passed | archive snapshot independently screened (overlap=0.909) |
 | EVT-0038 | event | gate:passed | no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=0.846) |
@@ -47,6 +46,21 @@ Passed: 31/32 (96.9%)
 | EVT-0040 | event | gate:passed | archive snapshot independently screened (overlap=0.833) |
 | EVT-0041 | event | gate:passed | no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=0.875) |
 | EVT-0042 | event | gate:passed | archive snapshot independently screened (overlap=0.850) |
+| EVT-0043 | event | gate:passed | archive snapshot independently screened (overlap=0.793) |
+| EVT-0044 | event | gate:passed | archive snapshot independently screened (overlap=1.000) |
+| EVT-0045 | event | gate:passed | archive snapshot independently screened (overlap=0.824) |
+| EVT-0046 | event | gate:passed | archive snapshot independently screened (overlap=0.826) |
+| EVT-0047 | event | gate:passed | archive snapshot independently screened (overlap=0.741) |
+| EVT-0048 | event | gate:passed | archive snapshot independently screened (overlap=0.792) |
+| EVT-0049 | event | gate:passed | archive snapshot independently screened (overlap=0.913) |
+| EVT-0050 | event | gate:passed | archive snapshot independently screened (overlap=0.800) |
+| EVT-0051 | event | gate:passed | archive snapshot independently screened (overlap=0.810) |
+| EVT-0052 | event | gate:passed | no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=0.783) |
+| EVT-0053 | event | gate:passed | no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=0.762) |
+| EVT-0054 | event | gate:passed | no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=0.722) |
+| EVT-0055 | event | gate:passed | archive snapshot independently screened (overlap=0.864) |
+| EVT-0056 | event | gate:passed | archive snapshot independently screened (overlap=0.692) |
+| EVT-0057 | event | gate:passed | archive snapshot independently screened (overlap=0.778) |
 
 ## Decision boundary
 - gate:passed means schema/date/wording, registered provenance, source access, redirect checks, and deterministic evidence screening passed.

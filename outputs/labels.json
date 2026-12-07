@@ -1,26 +1,37 @@
 {
   "statuses": {
-    "gate:passed": 31,
-    "gate:quarantined": 1
+    "gate:passed": 47
   },
   "flags": {
     "archive snapshot independently screened (overlap=0.818)": 2,
-    "no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors": 11,
+    "no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors": 15,
     "archive snapshot independently screened (overlap=0.714)": 1,
-    "archive snapshot independently screened (overlap=1.000)": 5,
+    "archive snapshot independently screened (overlap=1.000)": 6,
     "archive snapshot independently screened (overlap=0.917)": 5,
     "archive snapshot independently screened (overlap=0.875)": 2,
     "archive snapshot independently screened (overlap=0.857)": 2,
-    "archive snapshot independently screened (overlap=0.889)": 3,
+    "archive snapshot independently screened (overlap=0.889)": 4,
     "archive snapshot independently screened (overlap=0.900)": 2,
     "archive snapshot independently screened (overlap=0.667)": 1,
-    "archive snapshot independently screened (overlap=0.800)": 1,
+    "archive snapshot independently screened (overlap=0.800)": 2,
     "archive snapshot independently screened (overlap=0.909)": 2,
     "archive snapshot independently screened (overlap=0.700)": 1,
-    "source_access_unavailable: HTTP 403: Forbidden": 1,
     "archive snapshot independently screened (overlap=0.846)": 1,
     "archive snapshot independently screened (overlap=0.750)": 1,
     "archive snapshot independently screened (overlap=0.833)": 1,
-    "archive snapshot independently screened (overlap=0.850)": 1
+    "archive snapshot independently screened (overlap=0.850)": 1,
+    "archive snapshot independently screened (overlap=0.793)": 1,
+    "archive snapshot independently screened (overlap=0.824)": 1,
+    "archive snapshot independently screened (overlap=0.826)": 1,
+    "archive snapshot independently screened (overlap=0.741)": 1,
+    "archive snapshot independently screened (overlap=0.792)": 1,
+    "archive snapshot independently screened (overlap=0.913)": 1,
+    "archive snapshot independently screened (overlap=0.810)": 1,
+    "archive snapshot independently screened (overlap=0.783)": 1,
+    "archive snapshot independently screened (overlap=0.762)": 1,
+    "archive snapshot independently screened (overlap=0.722)": 1,
+    "archive snapshot independently screened (overlap=0.864)": 1,
+    "archive snapshot independently screened (overlap=0.692)": 1,
+    "archive snapshot independently screened (overlap=0.778)": 1
   }
 }

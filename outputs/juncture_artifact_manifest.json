@@ -1,23 +1,23 @@
 {
-  "run_id": "47661886093",
-  "commit_sha": "894b4a1ff225f92a8a508198e00b1ede410781d9",
+  "run_id": "47844861100",
+  "commit_sha": "d05dcbd6d89061cb9cec4e6279e69e87a9d9ba4f",
   "replay_command": "python scripts/fetch_quantitative.py && python -m unittest discover -s tests -v && python scripts/run_gate.py --dry-run && python scripts/detect_juncture.py",
   "inputs": {
-    "data/timeline.csv": "4027cefe9fc724b42d373c35d649a1331643a0ba0cc4d61ee4687ba3f1d4323c",
+    "data/timeline.csv": "b2700ce24690103c25290ce6d7e2dfccfacbf08da68231e83c57048a296ee091",
     "data/anchors.csv": "4e878f67bbe8990c3541b4aa47eb38858dbeb090ba33a5b5bea386f6f0a30c83",
-    "data/presidential_documents.csv": "3c7433f3712cd7441e31029bc714d29b851d8befb4a29ada4540450a189c559b",
-    "data/domain_state_series.csv": "d1f2dad159e532c0c64b94d5dd6327a9fca5df2680b598c3f3a2da115e76bae7",
+    "data/presidential_documents.csv": "dc9a7d96af08a07ca738f872125c2e609d493f3533fd7ee0ea3a59ecd747bd7c",
+    "data/domain_state_series.csv": "70718daf2b2dadcbb7511123f6e887f801fbe40aa54cd8339bd1d683f3d19836",
     "scripts/detect_juncture.py": "3a71aa5669da375bccd7fb0f4f73cb91ee5017e3d2d1b742417390d091aa1823"
   },
   "files": {
-    "juncture_signals.csv": "965ccbfd31db0d9957a65b4f165fd154c1e824899b32ab92802b260a6b110c5a",
-    "juncture_precursors.csv": "a45cb152283c0c34b6e3f52c4c2f02569b7aa59f5d860b6a904d0ed02356997e",
-    "juncture_report.md": "5e21c1b4912a5ee312e9d60cd271fcdbbb30c4df3cf3e9763227d4b9f96779b3",
+    "juncture_signals.csv": "328425cd5e58fb3efe1c064cf583badbdbd60235f4951ddce074ad70b2da4378",
+    "juncture_precursors.csv": "61accfc13a615f760518e2319e638ce13aa38272eda7d7cd8494d15fade403ea",
+    "juncture_report.md": "08f20bbc21788dea4b66963b8873e628f7fa5236233151fb561c0a5875b8df3c",
     "presidential_benchmark_obama.csv": "604ff7731a093dbff167af008bf229bb215d2678978a59f9d935091cbadd3128",
     "presidential_benchmark_obama_comparison.csv": "d170e477b0e12d5dada058bbd4e6b7b335fd1552ed1b5c18b91453c19b0ea7bf",
     "presidential_benchmark_pre_2009.csv": "6c5f001fd8fa80337c73c03aeb40a136566dc6a3221a6ebbed8992805d4d5546",
     "presidential_benchmark_all_presidents.csv": "c7acc4c6fa673a18cd416125d37b6ab1aff9c03f61785d5b4e69e4565d421132"
   },
-  "artifact_sha256": "5c23a9428fcd2fdbf865d028b5065ecfd79b11a6d92f1c7f6b63fa06a5564322",
+  "artifact_sha256": "4b8c227d2444b21150d15b3804c4724eef802f02b563a9a92d8485b4bda2fb5e",
   "hash_definition": "SHA-256 of the canonical sorted input and output path:digest manifest."
 }

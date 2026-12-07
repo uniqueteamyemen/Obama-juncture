@@ -1,6 +1,6 @@
 # Evidence Gate Detailed Report
 
-Generated: 2026-12-06 14:53:57 UTC
+Generated: 2026-12-07 15:00:31 UTC
 
 ## EVT-0001 — event — gate:passed
 - Description: Barack Obama delivered the keynote address at the Democratic National Convention in Boston, Massachusetts.
@@ -290,17 +290,17 @@ Generated: 2026-12-06 14:53:57 UTC
 - Blockers: None
 - Advisory warnings: archive snapshot independently screened (overlap=1.000)
 
-## EVT-0035 — event — gate:quarantined
+## EVT-0035 — event — gate:passed
 - Description: Barack Obama won the Democratic primary for the 2004 Illinois U.S. Senate election on March 16, 2004 with 52.77 percent of the vote (655,923 votes).
 - Source: https://www.elections.il.gov/ElectionOperations/ElectionVoteTotals.aspx?ID=oYoa3FYF460%3D&OfficeType=LpWf6lpbWOfBN3kEuxRi3A%3D%3D
 - Final URL: https://www.elections.il.gov/ElectionOperations/ElectionVoteTotals.aspx?ID=oYoa3FYF460%3D&OfficeType=LpWf6lpbWOfBN3kEuxRi3A%3D%3D
-- Archive URL: NOT_AVAILABLE
-- Source access: unavailable
-- Text overlap: NOT_CHECKED
-- Evidence profile: NOT_CHECKED
-- Issues: source_access_unavailable: HTTP 403: Forbidden
+- Archive URL: https://web.archive.org/web/20261203200115/https://www.elections.il.gov/ElectionOperations/ElectionVoteTotals.aspx?ID=oYoa3FYF460%3D&OfficeType=LpWf6lpbWOfBN3kEuxRi3A%3D%3D
+- Source access: accessible
+- Text overlap: 0.889
+- Evidence profile: {"matched_tokens": ["16", "2004", "52", "655", "77", "923", "barack", "democratic", "election", "illinois", "obama", "percent", "primary", "senate", "vote", "votes"], "missing_numeric_anchors": [], "missing_tokens": ["march", "won"], "phrase_match": "", "source_excerpt": ""}
+- Issues: None
 - Blockers: None
-- Advisory warnings: None
+- Advisory warnings: no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=0.889)
 
 ## EVT-0036 — event — gate:passed
 - Description: Senator Barack Obama introduced S.2259, the Congressional Ethics Enforcement Commission Act of 2006, in the United States Senate.
@@ -385,6 +385,186 @@ Generated: 2026-12-06 14:53:57 UTC
 - Issues: None
 - Blockers: None
 - Advisory warnings: archive snapshot independently screened (overlap=0.850)
+
+## EVT-0043 — event — gate:passed
+- Description: The Federal Election Commission issued Advisory Opinion 2007-03 in response to Senator Barack Obama's request to solicit private contributions for the 2008 presidential general election while retaining the option to refund them and receive public funds if he received his party's nomination.
+- Source: https://www.fec.gov/data/legal/advisory-opinions/2007-03/
+- Final URL: https://www.fec.gov/data/legal/advisory-opinions/2007-03/
+- Archive URL: https://web.archive.org/web/20260719055035/https://www.fec.gov/data/legal/advisory-opinions/2007-03/
+- Source access: accessible
+- Text overlap: 0.793
+- Evidence profile: {"matched_tokens": ["2007", "2007-03", "advisory", "barack", "commission", "contributions", "election", "federal", "funds", "general", "nomination", "obama", "opinion", "option", "party", "private", "public", "receive", "request", "retaining", "senator", "solicit", "while"], "missing_numeric_anchors": ["2008"], "missing_tokens": ["2008", "issued", "received", "refund", "response", "them"], "phrase_match": "general election while retaining the option", "source_excerpt": "egal citations Summary Presidential candidate may solicit and receive private contributions for the general election while retaining the option of refunding the contributions and receiving public funds for the general election if he receives his party's nomination. Documents Final opinion March 01, 2007 Date Name Document"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=0.793)
+
+## EVT-0044 — event — gate:passed
+- Description: Senator Barack Obama announced that he would not participate in the public financing system for presidential campaigns in the general election or accept its spending limits.
+- Source: https://www.fec.gov/about/fec-historical-timeline/
+- Final URL: https://www.fec.gov/about/fec-historical-timeline/
+- Archive URL: https://web.archive.org/web/20261117111530/https://www.fec.gov/about/fec-historical-timeline/
+- Source access: accessible
+- Text overlap: 1.0
+- Evidence profile: {"matched_tokens": ["2008", "accept", "announced", "barack", "campaigns", "election", "financing", "general", "its", "limits", "not", "obama", "participate", "public", "senator", "spending", "system", "would"], "missing_numeric_anchors": [], "missing_tokens": [], "phrase_match": "Senator Barack Obama announced that he would", "source_excerpt": "Obama becomes first major party candidate to forego public funds in general election June 19, 2008 Senator Barack Obama announced that he would not participate in the public financing system for presidential campaigns in the general election. With his decision, Mr. Obama became the first candidate of a major party to decl"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=1.000)
+
+## EVT-0045 — event — gate:passed
+- Description: The Federal Election Commission approved an $84.1 million public-funds payment for the McCain-Palin general-election campaign after certification of its request.
+- Source: https://www.fec.gov/updates/commission-approves-public-funds-for-mccain-palin/
+- Final URL: https://www.fec.gov/updates/commission-approves-public-funds-for-mccain-palin/
+- Archive URL: https://web.archive.org/web/20261206170230/https://www.fec.gov/updates/commission-approves-public-funds-for-mccain-palin/
+- Source access: accessible
+- Text overlap: 0.824
+- Evidence profile: {"matched_tokens": ["1", "2008", "84", "approved", "campaign", "certification", "commission", "election", "federal", "its", "mccain-palin", "million", "payment", "request"], "missing_numeric_anchors": [], "missing_tokens": ["after", "general-election", "public-funds"], "phrase_match": "The Federal Election Commission", "source_excerpt": "nge its meaning, nor does this information create or confer any rights for or on any person or bind the Federal Election Commission or the public. The reader is encouraged also to consult the Federal Election Campaign Act of 1971, as amended (52 U.S.C. 30101 et seq.), Commission regulations (Title 11 of the Co"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=0.824)
+
+## EVT-0046 — event — gate:passed
+- Description: President Barack Obama issued Executive Order 13492, directing the closure of Guantánamo detention facilities no later than one year after the order's date, subject to the order's review and disposition provisions.
+- Source: https://obamawhitehouse.archives.gov/the-press-office/closure-guantanamo-detention-facilities
+- Final URL: https://obamawhitehouse.archives.gov/the-press-office/closure-guantanamo-detention-facilities
+- Archive URL: https://web.archive.org/web/20261206170303/https://obamawhitehouse.archives.gov/the-press-office/closure-guantanamo-detention-facilities
+- Source access: accessible
+- Text overlap: 0.826
+- Evidence profile: {"matched_tokens": ["2009", "barack", "closure", "date", "detention", "disposition", "executive", "facilities", "guant", "later", "namo", "obama", "one", "order", "provisions", "review", "subject", "than", "year"], "missing_numeric_anchors": ["13492"], "missing_tokens": ["13492", "after", "directing", "issued"], "phrase_match": "namo detention facilities", "source_excerpt": "egislation Nominations & Appointments Disclosures The White House January 22, 2009 Closure Of Guantanamo Detention Facilities EXECUTIVE ORDER -- REVIEW AND DISPOSITION OF INDIVIDUALS DETAINED AT THE GUANTÁNAMO BAY NAVAL BASE AND CLOSURE OF DETENTION FACILITIES By the authority vested in me as President b"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=0.826)
+
+## EVT-0047 — event — gate:passed
+- Description: President Barack Obama issued Executive Order 13567 establishing periodic review of specified Guantánamo detainees designated for continued law-of-war detention or referred for prosecution, while stating that the order created no additional or separate source of detention authority.
+- Source: https://obamawhitehouse.archives.gov/realitycheck/the-press-office/2011/03/07/executive-order-13567-periodic-review-individuals-detained-guant-namo-ba/
+- Final URL: https://obamawhitehouse.archives.gov/realitycheck/the-press-office/2011/03/07/executive-order-13567-periodic-review-individuals-detained-guant-namo-ba/
+- Archive URL: https://web.archive.org/web/20260808104115/https://obamawhitehouse.archives.gov/realitycheck/the-press-office/2011/03/07/executive-order-13567-periodic-review-individuals-detained-guant-namo-ba
+- Source access: accessible
+- Text overlap: 0.741
+- Evidence profile: {"matched_tokens": ["13567", "2011", "additional", "authority", "barack", "continued", "designated", "detainees", "detention", "executive", "guant", "namo", "obama", "order", "periodic", "prosecution", "referred", "review", "separate", "source"], "missing_numeric_anchors": [], "missing_tokens": ["created", "establishing", "issued", "law-of-war", "specified", "stating", "while"], "phrase_match": "additional or separate source of detention authority", "source_excerpt": "discretionary exercise of existing detention authority in individual cases. It does not create any additional or separate source of detention authority, and it does not affect the scope of detention authority under existing law. Detainees at Guantánamo have the constitutional privilege of the writ of habeas corpus, and nothing in"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=0.741)
+
+## EVT-0048 — event — gate:passed
+- Description: President Barack Obama signed the National Defense Authorization Act for Fiscal Year 2012 and stated that §§1027–1028 continued restrictions on funds for transferring Guantánamo detainees into the United States or to foreign countries.
+- Source: https://obamawhitehouse.archives.gov/the-press-office/2011/12/31/statement-president-hr-1540/
+- Final URL: https://obamawhitehouse.archives.gov/the-press-office/2011/12/31/statement-president-hr-1540/
+- Archive URL: https://web.archive.org/web/20260914204358/https://obamawhitehouse.archives.gov/the-press-office/2011/12/31/statement-president-hr-1540/
+- Source access: accessible
+- Text overlap: 0.792
+- Evidence profile: {"matched_tokens": ["1027", "1028", "2011", "2012", "act", "authorization", "barack", "countries", "defense", "detainees", "fiscal", "foreign", "funds", "into", "national", "obama", "restrictions", "signed", "year"], "missing_numeric_anchors": [], "missing_tokens": ["continued", "guant", "namo", "stated", "transferring"], "phrase_match": "National Defense Authorization Act for Fiscal Year", "source_excerpt": "ember 31, 2011 Statement by the President on H.R. 1540 Today I have signed into law H.R. 1540, the \"National Defense Authorization Act for Fiscal Year 2012.\" I have signed the Act chiefly because it authorizes funding for the defense of the United States and its interests abroad, crucial services for service members and their fa"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=0.792)
+
+## EVT-0049 — event — gate:passed
+- Description: President Barack Obama reported to Congress under the War Powers Resolution that U.S. military forces had begun operations in Libya on March 19, 2011, pursuant to U.N. Security Council Resolutions 1970 and 1973.
+- Source: https://obamawhitehouse.archives.gov/the-press-office/2011/03/21/letter-president-regarding-commencement-operations-libya
+- Final URL: https://obamawhitehouse.archives.gov/the-press-office/2011/03/21/letter-president-regarding-commencement-operations-libya
+- Archive URL: https://web.archive.org/web/20261120061827/https://obamawhitehouse.archives.gov/the-press-office/2011/03/21/letter-president-regarding-commencement-operations-libya
+- Source access: accessible
+- Text overlap: 0.913
+- Evidence profile: {"matched_tokens": ["19", "1970", "1973", "2011", "barack", "congress", "council", "forces", "had", "libya", "march", "military", "obama", "operations", "powers", "pursuant", "resolution", "resolutions", "security", "under", "war"], "missing_numeric_anchors": [], "missing_tokens": ["begun", "reported"], "phrase_match": "the War Powers Resolution", "source_excerpt": "am providing this report as part of my efforts to keep the Congress fully informed, consistent with the War Powers Resolution. I appreciate the support of the Congress in this action. BARACK OBAMA Twitter Instagram Facebook Google+ Youtube More ways to engage Contact Us Email Home Briefing Room From the"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=0.913)
+
+## EVT-0050 — event — gate:passed
+- Description: President Barack Obama sent Congress a supplemental War Powers Resolution report stating that U.S. participation in Libya had assumed a supporting role under NATO after April 4 but still included air-defense operations and precision unmanned-aircraft strikes.
+- Source: https://obamawhitehouse.archives.gov/the-press-office/2011/06/15/letter-president-war-powers-resolution/
+- Final URL: https://obamawhitehouse.archives.gov/the-press-office/2011/06/15/letter-president-war-powers-resolution/
+- Archive URL: https://web.archive.org/web/20260712085451/https://obamawhitehouse.archives.gov/the-press-office/2011/06/15/letter-president-war-powers-resolution
+- Source access: accessible
+- Text overlap: 0.8
+- Evidence profile: {"matched_tokens": ["2011", "4", "april", "assumed", "barack", "but", "congress", "had", "included", "libya", "nato", "obama", "operations", "participation", "powers", "precision", "report", "resolution", "role", "strikes", "supplemental", "supporting", "under", "war"], "missing_numeric_anchors": [], "missing_tokens": ["after", "air-defense", "sent", "stating", "still", "unmanned-aircraft"], "phrase_match": "assumed a supporting role", "source_excerpt": "ransferred responsibility for the military operations in Libya to NATO and the U.S. involvement has assumed a supporting role in the coalition's efforts. Since April 4, U.S. participation has consisted of: (1) non kinetic support to the NATO led operation, including intelligence, logistical support, and"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=0.800)
+
+## EVT-0051 — event — gate:passed
+- Description: President Barack Obama issued the Memorandum on Transparency and Open Government, committing the administration to an unprecedented level of openness and directing rapid public disclosure of government information consistent with law and policy.
+- Source: https://obamawhitehouse.archives.gov/the-press-office/2015/11/16/memorandum-transparency-and-open-government
+- Final URL: https://obamawhitehouse.archives.gov/the-press-office/2015/11/16/memorandum-transparency-and-open-government
+- Archive URL: https://web.archive.org/web/20261115085733/https://obamawhitehouse.archives.gov/the-press-office/2015/11/16/memorandum-transparency-and-open-government
+- Source access: accessible
+- Text overlap: 0.81
+- Evidence profile: {"matched_tokens": ["2009", "administration", "barack", "consistent", "government", "information", "issued", "law", "level", "memorandum", "obama", "open", "openness", "policy", "public", "transparency", "unprecedented"], "missing_numeric_anchors": [], "missing_tokens": ["committing", "directing", "disclosure", "rapid"], "phrase_match": "an unprecedented level of openness", "source_excerpt": "S AND AGENCIES SUBJECT: Transparency and Open Government My Administration is committed to creating an unprecedented level of openness in Government. We will work together to ensure the public trust and establish a system of transparency, public participation, and collaboration. Openness will strengthen our democ"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=0.810)
+
+## EVT-0052 — event — gate:passed
+- Description: President Barack Obama described a government telephone-metadata program as examining phone numbers and call durations, not callers' names or call content, and stated that it was overseen by Congress and the Foreign Intelligence Surveillance Court.
+- Source: https://obamawhitehouse.archives.gov/the-press-office/2013/06/07/statement-president
+- Final URL: https://obamawhitehouse.archives.gov/the-press-office/2013/06/07/statement-president
+- Archive URL: https://web.archive.org/web/20261206170827/https://obamawhitehouse.archives.gov/the-press-office/2013/06/07/statement-president
+- Source access: accessible
+- Text overlap: 0.783
+- Evidence profile: {"matched_tokens": ["2013", "barack", "call", "congress", "content", "court", "durations", "foreign", "government", "intelligence", "names", "not", "numbers", "obama", "overseen", "phone", "program", "surveillance"], "missing_numeric_anchors": [], "missing_tokens": ["callers", "described", "examining", "stated", "telephone-metadata"], "phrase_match": "", "source_excerpt": ""}
+- Issues: None
+- Blockers: None
+- Advisory warnings: no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=0.783)
+
+## EVT-0053 — event — gate:passed
+- Description: President Barack Obama delivered the “A New Beginning” address at Cairo University, discussing relations with Muslim communities and principles including human rights, democratic participation and mutual respect.
+- Source: https://obamawhitehouse.archives.gov/realitycheck/node/3328
+- Final URL: https://obamawhitehouse.archives.gov/realitycheck/node/3328
+- Archive URL: https://web.archive.org/web/20261206170923/https://obamawhitehouse.archives.gov/realitycheck/node/3328
+- Source access: accessible
+- Text overlap: 0.762
+- Evidence profile: {"matched_tokens": ["2009", "address", "barack", "beginning", "cairo", "communities", "human", "including", "muslim", "mutual", "new", "obama", "principles", "respect", "rights", "university"], "missing_numeric_anchors": [], "missing_tokens": ["delivered", "democratic", "discussing", "participation", "relations"], "phrase_match": "", "source_excerpt": ""}
+- Issues: None
+- Blockers: None
+- Advisory warnings: no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=0.762)
+
+## EVT-0054 — event — gate:passed
+- Description: President Barack Obama issued remarks after Hosni Mubarak resigned as President of Egypt, expressing support for the Egyptian people and a transition toward genuine democracy.
+- Source: https://obamawhitehouse.archives.gov/node/26145
+- Final URL: https://obamawhitehouse.archives.gov/node/26145
+- Archive URL: https://web.archive.org/web/20260211101236/https://obamawhitehouse.archives.gov/node/26145
+- Source access: accessible
+- Text overlap: 0.722
+- Evidence profile: {"matched_tokens": ["2011", "barack", "democracy", "egypt", "egyptian", "genuine", "hosni", "mubarak", "obama", "people", "remarks", "toward", "transition"], "missing_numeric_anchors": [], "missing_tokens": ["after", "expressing", "issued", "resigned", "support"], "phrase_match": "", "source_excerpt": ""}
+- Issues: None
+- Blockers: None
+- Advisory warnings: no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=0.722)
+
+## EVT-0055 — event — gate:passed
+- Description: President Barack Obama delivered remarks on the Middle East and North Africa, addressing popular demands for rights and self-determination and calling for Yemen's President Saleh to follow through on a commitment to transfer power.
+- Source: https://obamawhitehouse.archives.gov/the-press-office/2011/05/19/remarks-president-middle-east-and-north-africa/
+- Final URL: https://obamawhitehouse.archives.gov/the-press-office/2011/05/19/remarks-president-middle-east-and-north-africa/
+- Archive URL: https://web.archive.org/web/20261015224549/https://obamawhitehouse.archives.gov/the-press-office/2011/05/19/remarks-president-middle-east-and-north-africa
+- Source access: accessible
+- Text overlap: 0.864
+- Evidence profile: {"matched_tokens": ["2011", "africa", "barack", "commitment", "demands", "east", "follow", "middle", "north", "obama", "popular", "power", "remarks", "rights", "saleh", "self-determination", "through", "transfer", "yemen"], "missing_numeric_anchors": [], "missing_tokens": ["addressing", "calling", "delivered"], "phrase_match": "on the Middle East and North Africa", "source_excerpt": "ite House Office of the Press Secretary For Immediate Release May 19, 2011 Remarks by the President on the Middle East and North Africa 12:15 P.M. EDT THE PRESIDENT: Thank you. Thank you. (Applause.) Thank you very much. Thank you. Please, have a seat. Thank you very much. I want to begin by thanking Hillary Clint"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=0.864)
+
+## EVT-0056 — event — gate:passed
+- Description: President Ali Abdullah Saleh signed the Gulf Cooperation Council initiative on Yemen, which committed to a transfer of power within 90 days; the negotiated transition framework involved the opposition Joint Meeting Parties coalition.
+- Source: https://www.gov.uk/government/news/foreign-secretary-welcomes-signing-of-gulf-cooperation-council-initiative-on-yemen
+- Final URL: https://www.gov.uk/government/news/foreign-secretary-welcomes-signing-of-gulf-cooperation-council-initiative-on-yemen
+- Archive URL: https://web.archive.org/web/20261206171134/https://www.gov.uk/government/news/foreign-secretary-welcomes-signing-of-gulf-cooperation-council-initiative-on-yemen
+- Source access: accessible
+- Text overlap: 0.692
+- Evidence profile: {"matched_tokens": ["2011", "90", "coalition", "committed", "cooperation", "council", "days", "gulf", "initiative", "involved", "opposition", "power", "saleh", "signed", "transition", "which", "within", "yemen"], "missing_numeric_anchors": [], "missing_tokens": ["abdullah", "ali", "framework", "joint", "meeting", "negotiated", "parties", "transfer"], "phrase_match": "Gulf Cooperation Council initiative on Yemen", "source_excerpt": "ch GOV.UK Search Home Government National security News story Foreign Secretary welcomes signing of Gulf Cooperation Council initiative on Yemen Foreign Secretary welcomes signing of the Gulf Cooperation Council initiative which commits Yemen to a transition of power within 90 days. From: Foreign & Commonwealth Office and"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=0.692)
+
+## EVT-0057 — event — gate:passed
+- Description: President Barack Obama expressed concern after the Egyptian armed forces removed President Mohamed Morsy and suspended the constitution, and called for a return to full authority under a democratically elected civilian government through an inclusive and transparent process.
+- Source: https://obamawhitehouse.archives.gov/the-press-office/2013/07/03/statement-president-barack-obama-egypt
+- Final URL: https://obamawhitehouse.archives.gov/the-press-office/2013/07/03/statement-president-barack-obama-egypt
+- Archive URL: https://web.archive.org/web/20261118022938/https://obamawhitehouse.archives.gov/the-press-office/2013/07/03/statement-president-barack-obama-egypt
+- Source access: accessible
+- Text overlap: 0.778
+- Evidence profile: {"matched_tokens": ["2013", "armed", "authority", "barack", "called", "civilian", "constitution", "democratically", "egyptian", "elected", "forces", "full", "government", "inclusive", "morsy", "obama", "process", "return", "through", "transparent", "under"], "missing_numeric_anchors": [], "missing_tokens": ["after", "concern", "expressed", "mohamed", "removed", "suspended"], "phrase_match": "through an inclusive and transparent process", "source_excerpt": "y to return full authority back to a democratically elected civilian government as soon as possible through an inclusive and transparent process, and to avoid any arbitrary arrests of President Morsy and his supporters. Given today’s developments, I have also directed the relevant departments and agencies to review the imp"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=0.778)
 
 ## Scope
 This is deterministic source screening, not historical adjudication. Human review and independent corroboration remain separate.
