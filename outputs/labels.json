@@ -1,12 +1,12 @@
 {
   "statuses": {
-    "gate:passed": 47
+    "gate:passed": 57
   },
   "flags": {
     "archive snapshot independently screened (overlap=0.818)": 2,
-    "no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors": 15,
+    "no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors": 17,
     "archive snapshot independently screened (overlap=0.714)": 1,
-    "archive snapshot independently screened (overlap=1.000)": 6,
+    "archive snapshot independently screened (overlap=1.000)": 11,
     "archive snapshot independently screened (overlap=0.917)": 5,
     "archive snapshot independently screened (overlap=0.875)": 2,
     "archive snapshot independently screened (overlap=0.857)": 2,
@@ -32,6 +32,11 @@
     "archive snapshot independently screened (overlap=0.722)": 1,
     "archive snapshot independently screened (overlap=0.864)": 1,
     "archive snapshot independently screened (overlap=0.692)": 1,
-    "archive snapshot independently screened (overlap=0.778)": 1
+    "archive snapshot independently screened (overlap=0.778)": 1,
+    "archive snapshot independently screened (overlap=0.944)": 1,
+    "archive snapshot independently screened (overlap=0.842)": 1,
+    "archive snapshot independently screened (overlap=0.840)": 1,
+    "archive snapshot independently screened (overlap=0.950)": 1,
+    "archive snapshot independently screened (overlap=0.905)": 1
   }
 }

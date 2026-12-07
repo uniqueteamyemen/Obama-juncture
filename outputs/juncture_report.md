@@ -1,6 +1,6 @@
 # Juncture Detection Report
 
-- Timeline records: 47
+- Timeline records: 57
 - Quarterly observations: 148
 - Main-engine features: event_density, formative_share, exerted_share, bidirectional_share, impact_scope_mean, actor_diversity, category_diversity
 - Main-engine Federal Register features: 0
@@ -9,8 +9,8 @@
 - Pre-2009 Clinton/Bush benchmark documents: 3338
 - Training anchors: 3
 - Cold-test anchors: 6
-- Training precursor quarters with nonzero learned scores: 5/12
-- Training precursor quarters above the learned-rule threshold: 5/12
+- Training precursor quarters with nonzero learned scores: 7/12
+- Training precursor quarters above the learned-rule threshold: 7/12
 - Cold-test anchors detected by learned precursor rule: 5/6
 - Cold-test hit rate: 0.833333
 - False-positive rate outside cold-test windows after training cutoff: 0.150943
@@ -32,38 +32,38 @@
 {
   "status": "trained",
   "weights": {
-    "event_density": 0.08337355847905469,
-    "formative_share": 0.07029343876694366,
-    "exerted_share": 0.3514671938347183,
-    "impact_scope_mean": 0.4948658089192834
+    "event_density": 0.11791040938095845,
+    "formative_share": 0.05248493308713241,
+    "exerted_share": 0.708041955864108,
+    "impact_scope_mean": 0.12156270166780118
   },
   "centers": {
     "event_density": {
       "negative_median": 0.0,
       "scale": 0.05188390457512271,
       "direction": 1,
-      "training_effect": 0.741299
+      "training_effect": 0.936733
     },
     "formative_share": {
       "negative_median": 0.0,
-      "scale": 0.08,
+      "scale": 0.09266123054114159,
       "direction": 1,
-      "training_effect": 0.625
+      "training_effect": 0.416964
     },
     "exerted_share": {
       "negative_median": 0.0,
       "scale": 0.08,
       "direction": 1,
-      "training_effect": 3.125
+      "training_effect": 5.625
     },
     "impact_scope_mean": {
       "negative_median": 0.0,
-      "scale": 0.25,
+      "scale": 1.4826,
       "direction": 1,
-      "training_effect": 4.4
+      "training_effect": 0.965748
     }
   },
-  "threshold": 4.911945093976405,
+  "threshold": 0.9462134934404239,
   "training_contrast": "positive_precursor_q75_vs_negative_control_median",
   "positive_samples": 12,
   "negative_samples": 54,
@@ -87,7 +87,7 @@
     "2006-Q3",
     "2006-Q4"
   ],
-  "training_balanced_accuracy": 0.708333
+  "training_balanced_accuracy": 0.75463
 }
 
 ## Limitations

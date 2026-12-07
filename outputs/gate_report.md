@@ -1,6 +1,6 @@
 # Evidence Gate Detailed Report
 
-Generated: 2026-12-07 15:00:31 UTC
+Generated: 2026-12-07 18:26:37 UTC
 
 ## EVT-0001 — event — gate:passed
 - Description: Barack Obama delivered the keynote address at the Democratic National Convention in Boston, Massachusetts.
@@ -565,6 +565,126 @@ Generated: 2026-12-07 15:00:31 UTC
 - Issues: None
 - Blockers: None
 - Advisory warnings: archive snapshot independently screened (overlap=0.778)
+
+## EVT-0058 — event — gate:passed
+- Description: Barack Obama graduated magna cum laude from Harvard Law School in 1991 after serving as president of the Harvard Law Review.
+- Source: https://www.obamalibrary.gov/obamas/president-barack-obama
+- Final URL: https://www.obamalibrary.gov/obamas/president-barack-obama
+- Archive URL: https://web.archive.org/web/20190823110846/https://www.obamalibrary.gov/obamas/president-barack-obama
+- Source access: accessible
+- Text overlap: 1.0
+- Evidence profile: {"matched_tokens": ["1991", "after", "barack", "cum", "graduated", "harvard", "laude", "law", "magna", "obama", "review", "school", "serving"], "missing_numeric_anchors": [], "missing_tokens": [], "phrase_match": "president of the Harvard Law Review", "source_excerpt": "ere his mentor was Michelle Robinson, his future wife. Obama was elected the first African-American president of the Harvard Law Review, prior to graduating magna cum laude in 1991. He returned to Chicago in 1992 and served as the Illinois Executive Director of PROJECT VOTE!. In 1993, he was hired as an associate"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=1.000)
+
+## EVT-0059 — event — gate:passed
+- Description: Barack Obama joined the University of Chicago Law School faculty in August 1992, teaching constitutional law for 12 years until his election to the U.S. Senate in 2004.
+- Source: https://www.obama.org/about/administration/chicago-where-it-began/
+- Final URL: https://www.obama.org/about/administration/chicago-where-it-began/
+- Archive URL: https://web.archive.org/web/20261011193904/https://www.obama.org/about/administration/chicago-where-it-began/
+- Source access: accessible
+- Text overlap: 0.944
+- Evidence profile: {"matched_tokens": ["12", "1992", "2004", "august", "barack", "chicago", "constitutional", "election", "faculty", "law", "obama", "school", "senate", "teaching", "university", "until", "years"], "missing_numeric_anchors": [], "missing_tokens": ["joined"], "phrase_match": "the University of Chicago Law School faculty", "source_excerpt": "dential Library) August 1, 1992 The Academic Life: The University of Chicago Barack Obama taught on the University of Chicago Law School faculty for 12 years until his election to the U.S. Senate in 2004. Michelle Obama provided leadership in several senior administrative roles at the University and its medical center. Bar"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=0.944)
+
+## EVT-0060 — event — gate:passed
+- Description: On October 3, 1992, Barack and Michelle Obama celebrated their wedding day at the South Shore Cultural Center in Chicago.
+- Source: https://www.obama.org/about/administration/chicago-where-it-began/
+- Final URL: https://www.obama.org/about/administration/chicago-where-it-began/
+- Archive URL: https://web.archive.org/web/20261011193904/https://www.obama.org/about/administration/chicago-where-it-began/
+- Source access: accessible
+- Text overlap: 1.0
+- Evidence profile: {"matched_tokens": ["1992", "3", "barack", "celebrated", "center", "chicago", "cultural", "day", "michelle", "obama", "october", "shore", "south", "wedding"], "missing_numeric_anchors": [], "missing_tokens": [], "phrase_match": "Barack and Michelle Obama celebrated their wedding", "source_excerpt": "ersity of Chicago. October 3, 1992 A Promise: The Wedding of Barack and Michelle In October 3, 1992 Barack and Michelle Obama celebrated their wedding day at the South Shore Cultural Center. Of President Obama's vows on that day, Mrs. Obama remembers: \"Barack didn't pledge riches, only a life that would be interesting. On that p"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=1.000)
+
+## EVT-0061 — event — gate:passed
+- Description: In 1992, Barack Obama served as director of Illinois Project Vote!, focusing on registering minority voters ahead of the November 3, 1992 election on Chicago South Side.
+- Source: https://www.obama.org/about/administration/chicago-where-it-began/
+- Final URL: https://www.obama.org/about/administration/chicago-where-it-began/
+- Archive URL: https://web.archive.org/web/20261011193904/https://www.obama.org/about/administration/chicago-where-it-began/
+- Source access: accessible
+- Text overlap: 0.842
+- Evidence profile: {"matched_tokens": ["1992", "3", "barack", "chicago", "director", "election", "illinois", "minority", "november", "obama", "project", "registering", "side", "south", "vote", "voters"], "missing_numeric_anchors": [], "missing_tokens": ["ahead", "focusing", "served"], "phrase_match": "director of Illinois Project Vote", "source_excerpt": "1992 Turning Out the Vote on the South Side 1992 was an election year, and Barack Obama became the director of Illinois Project Vote!, an organization focused on registering minority voters. That year, a huge turnout among African Americans forever altered Chicago’s electoral landscape, and a 31-year-old lawyer"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=0.842)
+
+## EVT-0062 — event — gate:passed
+- Description: In the summer of 1995, Barack Obama published his first book, Dreams From My Father: A Story of Race and Inheritance.
+- Source: https://www.obamalibrary.gov/obamas/president-barack-obama
+- Final URL: https://www.obamalibrary.gov/obamas/president-barack-obama
+- Archive URL: https://web.archive.org/web/20190823110846/https://www.obamalibrary.gov/obamas/president-barack-obama
+- Source access: accessible
+- Text overlap: 1.0
+- Evidence profile: {"matched_tokens": ["1995", "barack", "book", "dreams", "father", "first", "inheritance", "obama", "published", "race", "story", "summer"], "missing_numeric_anchors": [], "missing_tokens": [], "phrase_match": "A Story of Race and Inheritance", "source_excerpt": "nd Natasha “Sasha.” In the summer of 1995, Obama’s first book was published. Dreams From My Father: A Story of Race and Inheritance detailed his personal history and search for identity. Political Career In 1996, Obama was elected to the Illinois State Senate from the thirteenth district. As a State Senator, h"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=1.000)
+
+## EVT-0063 — event — gate:passed
+- Description: After coming to Springfield, Illinois State Senator Barack Obama represented Senate Democrats in bipartisan talks for the Gift Ban Act, prohibiting personal use of campaign funds and establishing ethics commissions.
+- Source: https://www.nprillinois.org/statehouse/2007-02-01/obama-he-puts-ethics-on-the-agenda
+- Final URL: https://www.nprillinois.org/statehouse/2007-02-01/obama-he-puts-ethics-on-the-agenda
+- Archive URL: https://web.archive.org/web/20220210142708/https://www.nprillinois.org/statehouse/2007-02-01/obama-he-puts-ethics-on-the-agenda
+- Source access: accessible
+- Text overlap: 0.84
+- Evidence profile: {"matched_tokens": ["act", "after", "ban", "barack", "bipartisan", "campaign", "coming", "commissions", "democrats", "ethics", "funds", "gift", "illinois", "obama", "personal", "senate", "senator", "springfield", "state", "talks", "use"], "missing_numeric_anchors": ["1998"], "missing_tokens": ["1998", "establishing", "prohibiting", "represented"], "phrase_match": "Senate Democrats in bipartisan talks", "source_excerpt": "for Obama. After coming to Springfield a decade ago, one of his first tasks was representing state Senate Democrats in bipartisan talks that led to the Gift Ban Act, the first major overhaul of Illinois campaign and ethics laws in 25 years. But now Obama is a top draw at Democratic fundraisers, so much so that New"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=0.840)
+
+## EVT-0064 — event — gate:passed
+- Description: Illinois State Sen. Barack Obama challenged U.S. Rep. Bobby Rush in the 2000 Democratic primary and lost by a 2-1 margin.
+- Source: https://www.nprillinois.org/statehouse/2007-02-01/obama-he-puts-ethics-on-the-agenda
+- Final URL: https://www.nprillinois.org/statehouse/2007-02-01/obama-he-puts-ethics-on-the-agenda
+- Archive URL: https://web.archive.org/web/20220210142708/https://www.nprillinois.org/statehouse/2007-02-01/obama-he-puts-ethics-on-the-agenda
+- Source access: accessible
+- Text overlap: 1.0
+- Evidence profile: {"matched_tokens": ["2-1", "2000", "barack", "bobby", "challenged", "democratic", "illinois", "lost", "margin", "obama", "primary", "rep", "rush", "sen", "state"], "missing_numeric_anchors": [], "missing_tokens": [], "phrase_match": "", "source_excerpt": ""}
+- Issues: None
+- Blockers: None
+- Advisory warnings: no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=1.000)
+
+## EVT-0065 — event — gate:passed
+- Description: At a 2002 rally at Chicago Federal Plaza on October 2nd, Barack Obama opposed a dumb war and rash war in Iraq.
+- Source: https://www.presidency.ucsb.edu/documents/obama-campaign-press-release-fifth-anniversary-speech-opposing-iraq-war-obama-again
+- Final URL: https://www.presidency.ucsb.edu/documents/obama-campaign-press-release-fifth-anniversary-speech-opposing-iraq-war-obama-again
+- Archive URL: https://web.archive.org/web/20240804091723/https://www.presidency.ucsb.edu/documents/obama-campaign-press-release-fifth-anniversary-speech-opposing-iraq-war-obama-again
+- Source access: accessible
+- Text overlap: 1.0
+- Evidence profile: {"matched_tokens": ["2002", "barack", "chicago", "dumb", "federal", "iraq", "obama", "october", "opposed", "plaza", "rally", "rash", "war"], "missing_numeric_anchors": [], "missing_tokens": [], "phrase_match": "", "source_excerpt": ""}
+- Issues: None
+- Blockers: None
+- Advisory warnings: no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=1.000)
+
+## EVT-0066 — event — gate:passed
+- Description: When Barack Obama was in Illinois, he passed racial profiling legislation that collected data on traffic stops and the race of the person stopped and resourced training police departments.
+- Source: https://obamawhitehouse.archives.gov/the-press-office/2013/07/19/remarks-president-trayvon-martin
+- Final URL: https://obamawhitehouse.archives.gov/the-press-office/2013/07/19/remarks-president-trayvon-martin
+- Archive URL: https://web.archive.org/web/20261030020523/https://obamawhitehouse.archives.gov/the-press-office/2013/07/19/remarks-president-trayvon-martin
+- Source access: accessible
+- Text overlap: 0.95
+- Evidence profile: {"matched_tokens": ["barack", "collected", "data", "departments", "illinois", "legislation", "obama", "passed", "person", "police", "profiling", "race", "racial", "resourced", "stopped", "stops", "traffic", "training", "when"], "missing_numeric_anchors": ["2003"], "missing_tokens": ["2003"], "phrase_match": "collected data on traffic stops and the", "source_excerpt": "llinois, I passed racial profiling legislation, and it actually did just two simple things. One, it collected data on traffic stops and the race of the person who was stopped. But the other thing was it resourced us training police departments across the state on how to think about potential racial bias and ways to fu"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=0.950)
+
+## EVT-0067 — event — gate:passed
+- Description: Illinois State Senator Barack Obama helped push 2003 ethics reforms creating independent inspectors general with subpoena powers and prohibiting lobbyists from sitting on state boards and commissions.
+- Source: https://www.nprillinois.org/statehouse/2007-02-01/obama-he-puts-ethics-on-the-agenda
+- Final URL: https://www.nprillinois.org/statehouse/2007-02-01/obama-he-puts-ethics-on-the-agenda
+- Archive URL: https://web.archive.org/web/20220210142708/https://www.nprillinois.org/statehouse/2007-02-01/obama-he-puts-ethics-on-the-agenda
+- Source access: accessible
+- Text overlap: 0.905
+- Evidence profile: {"matched_tokens": ["2003", "barack", "boards", "commissions", "ethics", "general", "helped", "illinois", "independent", "inspectors", "lobbyists", "obama", "powers", "push", "reforms", "senator", "sitting", "state", "subpoena"], "missing_numeric_anchors": [], "missing_tokens": ["creating", "prohibiting"], "phrase_match": "from sitting on state boards and commissions", "source_excerpt": "clamped down on the types of gifts lawmakers can receive and prohibited lobbyists and their spouses from sitting on state boards and commissions. Obama also touted publicly financed judicial campaigns, an idea that was approved by the Illinois Senate but languished in the House. While Obama aims for cleaner campaigns and g"}
+- Issues: None
+- Blockers: None
+- Advisory warnings: archive snapshot independently screened (overlap=0.905)
 
 ## Scope
 This is deterministic source screening, not historical adjudication. Human review and independent corroboration remain separate.

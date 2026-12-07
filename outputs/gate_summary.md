@@ -1,15 +1,15 @@
 # Evidence Gate Summary
 
-Generated: 2026-12-07 15:00:31 UTC
-Run ID: 47844861100
-Commit SHA: d05dcbd6d89061cb9cec4e6279e69e87a9d9ba4f
-Records: 47
-Passed: 47/47 (100.0%)
+Generated: 2026-12-07 18:26:37 UTC
+Run ID: 47882235539
+Commit SHA: b6be481408d67386d3b6d91ef4f710a8295622e0
+Records: 57
+Passed: 57/57 (100.0%)
 
 ## Status distribution
 | Status | Count |
 |---|---:|
-| gate:passed | 47 |
+| gate:passed | 57 |
 
 ## Findings
 | Record | Kind | Status | Issues / blockers / warnings |
@@ -61,6 +61,16 @@ Passed: 47/47 (100.0%)
 | EVT-0055 | event | gate:passed | archive snapshot independently screened (overlap=0.864) |
 | EVT-0056 | event | gate:passed | archive snapshot independently screened (overlap=0.692) |
 | EVT-0057 | event | gate:passed | archive snapshot independently screened (overlap=0.778) |
+| EVT-0058 | event | gate:passed | archive snapshot independently screened (overlap=1.000) |
+| EVT-0059 | event | gate:passed | archive snapshot independently screened (overlap=0.944) |
+| EVT-0060 | event | gate:passed | archive snapshot independently screened (overlap=1.000) |
+| EVT-0061 | event | gate:passed | archive snapshot independently screened (overlap=0.842) |
+| EVT-0062 | event | gate:passed | archive snapshot independently screened (overlap=1.000) |
+| EVT-0063 | event | gate:passed | archive snapshot independently screened (overlap=0.840) |
+| EVT-0064 | event | gate:passed | no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=1.000) |
+| EVT-0065 | event | gate:passed | no contiguous named-phrase anchor; decision also uses token coverage and numeric anchors; archive snapshot independently screened (overlap=1.000) |
+| EVT-0066 | event | gate:passed | archive snapshot independently screened (overlap=0.950) |
+| EVT-0067 | event | gate:passed | archive snapshot independently screened (overlap=0.905) |
 
 ## Decision boundary
 - gate:passed means schema/date/wording, registered provenance, source access, redirect checks, and deterministic evidence screening passed.
