@@ -183,7 +183,7 @@ jobs:
           fi
 
       - name: Persist status fields on main only
-        if: github.event_name == 'push' && always()
+        if: github.event_name == 'push' && success()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
