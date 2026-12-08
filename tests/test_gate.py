@@ -520,5 +520,69 @@ class GateTests(unittest.TestCase):
         self.assertIn("--changed-from", workflow)
         self.assertIn("fetch-depth: 0", workflow)
 
+    def test_archive_http_503_retries_but_404_remains_terminal(self):
+        from email.message import Message
+
+        archive_url = (
+            "https://web.archive.org/web/20200101000000/"
+            "https://www.archives.gov/electoral-college/2008"
+        )
+
+        class FakeResponse:
+            status = 200
+
+            def __init__(self, url):
+                self.url = url
+                self.headers = Message()
+                self.headers["Content-Type"] = "text/html; charset=utf-8"
+
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def geturl(self): return self.url
+            def read(self, size=-1):
+                return (
+                    b"<html><body>This archived source contains independently "
+                    b"verifiable historical evidence and enough visible text "
+                    b"for the archive extraction contract.</body></html>"
+                )
+
+        gate.fetch_source.cache_clear()
+        attempts = []
+
+        def transient_then_success(request, timeout):
+            attempts.append(request.full_url)
+            if len(attempts) <= 2:
+                raise gate.HTTPError(
+                    request.full_url, 503, "Service Unavailable",
+                    {"Retry-After": "0"}, None,
+                )
+            return FakeResponse(request.full_url)
+
+        with patch.object(gate, "urlopen", side_effect=transient_then_success), \\
+             patch.object(gate.time, "sleep") as sleep:
+            access, _, detail, final_url = gate.fetch_source(archive_url, timeout=20, retries=4)
+
+        self.assertEqual(access, "accessible", detail)
+        self.assertEqual(final_url, archive_url)
+        self.assertEqual(len(attempts), 3)
+        sleep.assert_any_call(10)
+        sleep.assert_any_call(20)
+
+        gate.fetch_source.cache_clear()
+        terminal_attempts = []
+
+        def not_found(request, timeout):
+            terminal_attempts.append(request.full_url)
+            raise gate.HTTPError(request.full_url, 404, "Not Found", None, None)
+
+        with patch.object(gate, "urlopen", side_effect=not_found), \\
+             patch.object(gate.time, "sleep"):
+            access, _, detail, _ = gate.fetch_source(archive_url, timeout=20, retries=4)
+
+        self.assertEqual(access, "unavailable")
+        self.assertIn("404", detail)
+        self.assertEqual(len(terminal_attempts), 1)
+        gate.fetch_source.cache_clear()
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
