@@ -8,13 +8,17 @@ import errno
 import hashlib
 import html
 import ipaddress
+import io
 import json
 import os
 import re
 import socket
 import ssl
+import subprocess
 import sys
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date
@@ -35,6 +39,14 @@ GATE_RESULTS_FIELDS = (
 )
 LABELS_CONTRACT_KEYS = ("statuses", "flags")
 MANIFEST_CONTRACT_KEYS = ("run_id", "commit_sha", "repository", "replay_command", "files")
+GATE_CORE_FILES = (
+    "scripts/run_gate.py",
+    "reference/source_registry.csv",
+    "data/investigation_queue.csv",
+    ".github/workflows/gate-check.yml",
+)
+_HOST_LOCKS = {}
+_HOST_LOCKS_GUARD = threading.Lock()
 
 ALLOWED = {
     "date_precision": {"day", "month", "quarter", "year", "approximate"},
@@ -156,6 +168,23 @@ def _safe_http_url(url: str) -> bool:
         return host not in {"localhost", "localhost.localdomain"} and not host.endswith((".localhost", ".local", ".internal"))
 
 
+def _host_lock(url: str) -> threading.Lock:
+    """Return one process-wide lock per hostname."""
+    candidate = url or ""
+    if "://" not in candidate:
+        candidate = "//" + candidate
+    try:
+        host = (urlparse(candidate).hostname or "").lower().rstrip(".")
+    except ValueError:
+        host = candidate.casefold()
+    with _HOST_LOCKS_GUARD:
+        lock = _HOST_LOCKS.get(host)
+        if lock is None:
+            lock = threading.Lock()
+            _HOST_LOCKS[host] = lock
+        return lock
+
+
 def _is_transient_network_error(exc: Exception) -> bool:
     """Classify retryable transport failures, including TLS and temporary DNS errors."""
     if isinstance(exc, HTTPError):
@@ -183,6 +212,11 @@ def _is_transient_network_error(exc: Exception) -> bool:
 @lru_cache(maxsize=256)
 def fetch_source(url: str, timeout: int = 30, retries: int = 2, max_bytes: int = 1_048_576):
     """Fetch once per unique URL; return access, extracted text, detail, and final URL."""
+    with _host_lock(url):
+        return _fetch_source_locked(url, timeout, retries, max_bytes)
+
+
+def _fetch_source_locked(url: str, timeout: int = 30, retries: int = 2, max_bytes: int = 1_048_576):
     if not _safe_http_url(url):
         return "invalid", "", "invalid or non-public HTTP(S) URL", ""
     last_error = ""
@@ -323,6 +357,11 @@ def archive_snapshot_matches(source_url: str, archive_url: str) -> bool:
     )
 
 def find_or_create_archive(url: str) -> str:
+    with _host_lock("https://web.archive.org/"):
+        return _find_or_create_archive_locked(url)
+
+
+def _find_or_create_archive_locked(url: str) -> str:
     """Return a confirmed Wayback snapshot; never treat an unconfirmed save request as success."""
     cdx = "https://web.archive.org/cdx/search/cdx?url=" + quote(url, safe="") + "&output=json&filter=statuscode:200&fl=timestamp,original&collapse=digest"
     try:
@@ -471,6 +510,87 @@ def inspect_event(row, registry, offline=False, create_archive=False):
     return Finding(record_id, "event", status, issues, warnings, blockers, description,
                    (row.get("source_url") or "").strip(), source["access"], source["score"], evidence,
                    source["final_url"], source.get("archive_url", ""))
+
+
+def _load_baseline_events(git_ref: str):
+    """Load prior timeline rows only when gate-core files are unchanged."""
+    try:
+        verified = subprocess.run(
+            ["git", "rev-parse", "--verify", f"{git_ref}^{{commit}}"],
+            check=False, capture_output=True, text=True,
+        )
+        if verified.returncode != 0:
+            return None
+
+        changed = subprocess.run(
+            ["git", "diff", "--name-only", git_ref, "--", *GATE_CORE_FILES],
+            check=False, capture_output=True, text=True,
+        )
+        if changed.returncode != 0 or changed.stdout.strip():
+            return None
+
+        baseline = subprocess.run(
+            ["git", "show", f"{git_ref}:data/timeline.csv"],
+            check=False, capture_output=True, text=True,
+        )
+        if baseline.returncode != 0:
+            return None
+
+        reader = csv.DictReader(io.StringIO(baseline.stdout.lstrip("\ufeff")))
+        if "event_id" not in (reader.fieldnames or []):
+            return None
+        rows_by_id = {}
+        for base_row in reader:
+            event_id = (base_row.get("event_id") or "").strip()
+            if not event_id:
+                continue
+            if event_id in rows_by_id:
+                return None
+            rows_by_id[event_id] = base_row
+        return rows_by_id
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
+def _can_reuse_baseline(row, base_row, registry, offline: bool) -> bool:
+    """Reuse only a passed, structurally clean row that is identical to its baseline."""
+    if offline or base_row is None or None in row or None in base_row:
+        return False
+    if base_row.get("gate_status") != "passed":
+        return False
+    if set(row) != set(base_row):
+        return False
+
+    mutable_gate_columns = {"gate_status", "gate_notes"}
+    if any(row.get(column) != base_row.get(column)
+           for column in row if column not in mutable_gate_columns):
+        return False
+
+    source_url = (row.get("source_url") or "").strip()
+    archive_url = (row.get("source_archive_url") or "").strip()
+    if not source_url or not archive_url or not archive_snapshot_matches(source_url, archive_url):
+        return False
+
+    offline_note = "offline mode: URL/content checks skipped; record cannot pass"
+    check = inspect_event(row, registry, offline=True, create_archive=False)
+    if check.issues:
+        return False
+    if offline_note not in check.blockers or any(item != offline_note for item in check.blockers):
+        return False
+    return True
+
+
+def _reused_finding(row, git_ref: str) -> Finding:
+    return Finding(
+        id=(row.get("event_id") or "").strip(),
+        kind="event",
+        status="gate:passed",
+        warnings=[f"unchanged from verified baseline {git_ref}"],
+        description=(row.get("event_description") or "").strip(),
+        url=(row.get("source_url") or "").strip(),
+        access="accessible",
+        archive_url=(row.get("source_archive_url") or "").strip(),
+    )
 
 
 def inspect_claim(row, registry, offline=False):
@@ -625,6 +745,8 @@ def persist(results):
             if not result:
                 continue
             if kind == "event":
+                if any(note.startswith("unchanged from verified baseline ") for note in result.warnings):
+                    continue
                 row["gate_status"] = result.status.removeprefix("gate:")
                 if result.archive_url:
                     row["source_archive_url"] = result.archive_url
@@ -648,6 +770,8 @@ def main():
     mode.add_argument("--write", action="store_true")
     mode.add_argument("--dry-run", action="store_true")
     parser.add_argument("--offline", action="store_true")
+    parser.add_argument("--changed-from", help="Git ref whose unchanged passed timeline rows may be reused")
+    parser.add_argument("--workers", type=int, default=4, help="Maximum concurrent event inspections (default: 4)")
     args = parser.parse_args()
 
     events, _ = read_csv(DATA / "timeline.csv")
@@ -657,8 +781,41 @@ def main():
         return 2
 
     registry = registry_map()
-    results = [inspect_event(row, registry, args.offline, create_archive=args.write) for row in events]
-    results += [inspect_claim(row, registry, args.offline) for row in claims]
+    baseline_events = None
+    if args.changed_from and not args.offline:
+        baseline_events = _load_baseline_events(args.changed_from)
+        if baseline_events is None:
+            print(
+                f"Incremental baseline {args.changed_from!r} unavailable or gate-core files changed; running a full sweep.",
+                file=sys.stderr,
+            )
+
+    event_results = [None] * len(events)
+    pending_indexes = []
+    for index, row in enumerate(events):
+        event_id = (row.get("event_id") or "").strip()
+        base_row = baseline_events.get(event_id) if baseline_events is not None else None
+        if baseline_events is not None and _can_reuse_baseline(row, base_row, registry, args.offline):
+            event_results[index] = _reused_finding(row, args.changed_from)
+        else:
+            pending_indexes.append(index)
+
+    if pending_indexes:
+        worker_count = max(1, min(args.workers, len(pending_indexes) or 1))
+        with ThreadPoolExecutor(max_workers=worker_count) as executor:
+            pending_results = executor.map(
+                lambda index: inspect_event(
+                    events[index], registry, args.offline, create_archive=args.write
+                ),
+                pending_indexes,
+            )
+            for index, finding in zip(pending_indexes, pending_results):
+                event_results[index] = finding
+
+    if any(finding is None for finding in event_results):
+        raise RuntimeError("Internal error: one or more timeline events were not inspected or reused")
+
+    results = event_results + [inspect_claim(row, registry, args.offline) for row in claims]
     ids = [result.id for result in results if result.id]
     duplicates = [record_id for record_id, count in Counter(ids).items() if count > 1]
     if duplicates:
