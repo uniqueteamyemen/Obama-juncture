@@ -444,6 +444,7 @@ class GateTests(unittest.TestCase):
         self.assertIn("type: boolean", workflow)
         self.assertIn("GATE_MODE", workflow)
         self.assertIn("GATE_OFFLINE", workflow)
+        self.assertIn("ref: ${{ github.event.pull_request.head.sha || github.ref }}", workflow)
         for output in (
             "outputs/gate_summary.md",
             "outputs/gate_report.md",

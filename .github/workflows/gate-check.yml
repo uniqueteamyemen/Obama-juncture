@@ -103,8 +103,7 @@ jobs:
       - name: Checkout evaluated revision
         uses: actions/checkout@v4
         with:
-          # Pin the exact event commit; a later main push must not change the revision under evaluation.
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.ref }}
           fetch-depth: 0
 
       - name: Set up Python
