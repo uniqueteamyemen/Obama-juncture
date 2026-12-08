@@ -558,8 +558,10 @@ class GateTests(unittest.TestCase):
                 )
             return FakeResponse(request.full_url)
 
-        with patch.object(gate, "urlopen", side_effect=transient_then_success), \\
-             patch.object(gate.time, "sleep") as sleep:
+        with (
+            patch.object(gate, "urlopen", side_effect=transient_then_success),
+            patch.object(gate.time, "sleep") as sleep,
+        ):
             access, _, detail, final_url = gate.fetch_source(archive_url, timeout=20, retries=4)
 
         self.assertEqual(access, "accessible", detail)
@@ -575,8 +577,10 @@ class GateTests(unittest.TestCase):
             terminal_attempts.append(request.full_url)
             raise gate.HTTPError(request.full_url, 404, "Not Found", None, None)
 
-        with patch.object(gate, "urlopen", side_effect=not_found), \\
-             patch.object(gate.time, "sleep"):
+        with (
+            patch.object(gate, "urlopen", side_effect=not_found),
+            patch.object(gate.time, "sleep"),
+        ):
             access, _, detail, _ = gate.fetch_source(archive_url, timeout=20, retries=4)
 
         self.assertEqual(access, "unavailable")
