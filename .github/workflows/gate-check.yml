@@ -3,7 +3,7 @@ name: Evidence Gate
 concurrency:
   # PR updates may supersede older PR runs; push, schedule, and manual sweeps must not cancel each other.
   group: evidence-gate-${{ github.event.pull_request.number || github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 on:
   push:
