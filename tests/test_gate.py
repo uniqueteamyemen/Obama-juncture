@@ -444,6 +444,7 @@ class GateTests(unittest.TestCase):
         self.assertIn("type: boolean", workflow)
         self.assertIn("GATE_MODE", workflow)
         self.assertIn("GATE_OFFLINE", workflow)
+        self.assertIn("ref: ${{ github.event.pull_request.head.sha || github.ref }}", workflow)
         for output in (
             "outputs/gate_summary.md",
             "outputs/gate_report.md",
@@ -467,6 +468,126 @@ class GateTests(unittest.TestCase):
             "https://web.archive.org/web/20261203200115/https://example.org/ElectionVoteTotals.aspx?ID=oYoa3FYF460%3D&OfficeType=LpWf6lpbWOfBN3kEuxRi3A%3D%3D",
         ))
 
+
+    def test_incremental_baseline_reuse_blocks_modified_nonpassed_and_offline_rows(self):
+        row = self.event()
+        row["gate_status"] = "flagged"
+        row["gate_notes"] = "Current machine note"
+
+        baseline = dict(row)
+        baseline["gate_status"] = "passed"
+        baseline["gate_notes"] = "Previously verified machine note"
+
+        registry = self.primary_registry()
+        self.assertTrue(gate._can_reuse_baseline(row, baseline, registry, offline=False))
+        self.assertFalse(gate._can_reuse_baseline(row, baseline, registry, offline=True))
+
+        modified = dict(row)
+        modified["event_description"] = modified["event_description"] + " Updated wording."
+        self.assertFalse(gate._can_reuse_baseline(modified, baseline, registry, offline=False))
+
+        nonpassed = dict(baseline)
+        nonpassed["gate_status"] = "flagged"
+        self.assertFalse(gate._can_reuse_baseline(row, nonpassed, registry, offline=False))
+
+    def test_per_host_locks_and_cache_clear_preserve_gate_contract(self):
+        self.assertTrue(callable(getattr(gate.fetch_source, "cache_clear", None)))
+
+        same_host_a = gate._host_lock("https://example.org/first")
+        same_host_b = gate._host_lock("https://EXAMPLE.ORG/second")
+        other_host = gate._host_lock("https://different.example/first")
+        self.assertIs(same_host_a, same_host_b)
+        self.assertIsNot(same_host_a, other_host)
+        self.assertIs(
+            gate._host_lock("https://web.archive.org/cdx/search"),
+            gate._host_lock("https://web.archive.org/web/20200101000000/https://example.org"),
+        )
+
+        url = "https://cache-contract.example/resource"
+        gate.fetch_source.cache_clear()
+        with patch.object(
+            gate, "_fetch_source_locked",
+            return_value=("accessible", "cached test body", "", url),
+        ) as fetch_locked:
+            gate.fetch_source(url)
+            gate.fetch_source(url)
+            self.assertEqual(fetch_locked.call_count, 1)
+            gate.fetch_source.cache_clear()
+            gate.fetch_source(url)
+            self.assertEqual(fetch_locked.call_count, 2)
+        gate.fetch_source.cache_clear()
+
+        workflow = (gate.ROOT / ".github" / "workflows" / "gate-check.yml").read_text(encoding="utf-8")
+        self.assertIn("--changed-from", workflow)
+        self.assertIn("fetch-depth: 0", workflow)
+
+    def test_archive_http_503_retries_but_404_remains_terminal(self):
+        from email.message import Message
+
+        archive_url = (
+            "https://web.archive.org/web/20200101000000/"
+            "https://www.archives.gov/electoral-college/2008"
+        )
+
+        class FakeResponse:
+            status = 200
+
+            def __init__(self, url):
+                self.url = url
+                self.headers = Message()
+                self.headers["Content-Type"] = "text/html; charset=utf-8"
+
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def geturl(self): return self.url
+            def read(self, size=-1):
+                return (
+                    b"<html><body>This archived source contains independently "
+                    b"verifiable historical evidence and enough visible text "
+                    b"for the archive extraction contract.</body></html>"
+                )
+
+        gate.fetch_source.cache_clear()
+        attempts = []
+
+        def transient_then_success(request, timeout):
+            attempts.append(request.full_url)
+            if len(attempts) <= 2:
+                raise gate.HTTPError(
+                    request.full_url, 503, "Service Unavailable",
+                    {"Retry-After": "0"}, None,
+                )
+            return FakeResponse(request.full_url)
+
+        with (
+            patch.object(gate, "urlopen", side_effect=transient_then_success),
+            patch.object(gate.time, "sleep") as sleep,
+        ):
+            access, _, detail, final_url = gate.fetch_source(archive_url, timeout=20, retries=4)
+
+        self.assertEqual(access, "accessible", detail)
+        self.assertEqual(final_url, archive_url)
+        self.assertEqual(len(attempts), 3)
+        sleep.assert_any_call(10)
+        sleep.assert_any_call(20)
+
+        gate.fetch_source.cache_clear()
+        terminal_attempts = []
+
+        def not_found(request, timeout):
+            terminal_attempts.append(request.full_url)
+            raise gate.HTTPError(request.full_url, 404, "Not Found", None, None)
+
+        with (
+            patch.object(gate, "urlopen", side_effect=not_found),
+            patch.object(gate.time, "sleep"),
+        ):
+            access, _, detail, _ = gate.fetch_source(archive_url, timeout=20, retries=4)
+
+        self.assertEqual(access, "unavailable")
+        self.assertIn("404", detail)
+        self.assertEqual(len(terminal_attempts), 1)
+        gate.fetch_source.cache_clear()
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
