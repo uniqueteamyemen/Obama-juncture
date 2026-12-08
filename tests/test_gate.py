@@ -468,5 +468,57 @@ class GateTests(unittest.TestCase):
         ))
 
 
+    def test_incremental_baseline_reuse_blocks_modified_nonpassed_and_offline_rows(self):
+        row = self.event()
+        row["gate_status"] = "flagged"
+        row["gate_notes"] = "Current machine note"
+
+        baseline = dict(row)
+        baseline["gate_status"] = "passed"
+        baseline["gate_notes"] = "Previously verified machine note"
+
+        registry = self.primary_registry()
+        self.assertTrue(gate._can_reuse_baseline(row, baseline, registry, offline=False))
+        self.assertFalse(gate._can_reuse_baseline(row, baseline, registry, offline=True))
+
+        modified = dict(row)
+        modified["event_description"] = modified["event_description"] + " Updated wording."
+        self.assertFalse(gate._can_reuse_baseline(modified, baseline, registry, offline=False))
+
+        nonpassed = dict(baseline)
+        nonpassed["gate_status"] = "flagged"
+        self.assertFalse(gate._can_reuse_baseline(row, nonpassed, registry, offline=False))
+
+    def test_per_host_locks_and_cache_clear_preserve_gate_contract(self):
+        self.assertTrue(callable(getattr(gate.fetch_source, "cache_clear", None)))
+
+        same_host_a = gate._host_lock("https://example.org/first")
+        same_host_b = gate._host_lock("https://EXAMPLE.ORG/second")
+        other_host = gate._host_lock("https://different.example/first")
+        self.assertIs(same_host_a, same_host_b)
+        self.assertIsNot(same_host_a, other_host)
+        self.assertIs(
+            gate._host_lock("https://web.archive.org/cdx/search"),
+            gate._host_lock("https://web.archive.org/web/20200101000000/https://example.org"),
+        )
+
+        url = "https://cache-contract.example/resource"
+        gate.fetch_source.cache_clear()
+        with patch.object(
+            gate, "_fetch_source_locked",
+            return_value=("accessible", "cached test body", "", url),
+        ) as fetch_locked:
+            gate.fetch_source(url)
+            gate.fetch_source(url)
+            self.assertEqual(fetch_locked.call_count, 1)
+            gate.fetch_source.cache_clear()
+            gate.fetch_source(url)
+            self.assertEqual(fetch_locked.call_count, 2)
+        gate.fetch_source.cache_clear()
+
+        workflow = (gate.ROOT / ".github" / "workflows" / "gate-check.yml").read_text(encoding="utf-8")
+        self.assertIn("--changed-from", workflow)
+        self.assertIn("fetch-depth: 0", workflow)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
