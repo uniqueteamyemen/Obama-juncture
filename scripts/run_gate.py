@@ -168,7 +168,7 @@ def _safe_http_url(url: str) -> bool:
         return host not in {"localhost", "localhost.localdomain"} and not host.endswith((".localhost", ".local", ".internal"))
 
 
-def _host_lock(url: str) -> threading.Lock:
+def _host_lock(url: str):
     """Return one process-wide lock per hostname."""
     candidate = url or ""
     if "://" not in candidate:
