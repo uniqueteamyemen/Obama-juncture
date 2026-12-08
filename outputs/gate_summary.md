@@ -1,8 +1,8 @@
 # Evidence Gate Summary
 
-Generated: 2026-12-08 14:09:40 UTC
-Run ID: 48072113231
-Commit SHA: 769544d4667987bdb8cee54164cb662f626180da
+Generated: 2026-12-08 18:56:18 UTC
+Run ID: 48119571780
+Commit SHA: 989d210c83ef99babada873e58fe0533fe6939b1
 Records: 57
 Passed: 57/57 (100.0%)
 
