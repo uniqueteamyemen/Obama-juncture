@@ -19,11 +19,11 @@
 
 All `v3` data and code live in dedicated `v3` artifacts:
 - `docs/v3_preregistration.md` (this pre-registration contract)
-- `scripts/fetch_v3_dcpd.py` (deterministic `DCPD` corpus builder — PR #16)
-- `data/v3_dcpd_corpus_2009_2017.csv` (admitted Obama `DCPD` index — PR #16)
-- `data/v3_issue_register.csv` (the 6 frozen tracked issues — PR #16)
-- `data/v3_issue_status_events.csv` (sourced commitment and resolution events verified by `Evidence Gate` — PR #16)
-- `scripts/detect_abandonment.py` (`v3` causal detector — PR #17)
+- `scripts/fetch_v3_dcpd.py` (deterministic `DCPD` corpus builder — PR #18)
+- `data/v3_dcpd_corpus_2009_2017.csv` (admitted Obama `DCPD` index — PR #18)
+- `data/v3_issue_register.csv` (the 6 frozen tracked issues — PR #18)
+- `data/v3_issue_status_events.csv` (sourced commitment and resolution events verified by `Evidence Gate` — PR #18)
+- `scripts/detect_abandonment.py` (`v3` causal detector — PR #19)
 
 ---
 
@@ -39,12 +39,12 @@ A `DCPD` record is admitted to `N_total[t]` if and only if ALL four conditions h
 1. **Individual-document identifier:** package ID matches `^DCPD-\d{9}$` (automatically excluding aggregate digest/list packages `DIGEST`, `CHECKLIST`, `ACTSAPPROVED`, and `NOMINATIONS`).
 2. **Presidential attribution:** `MODS` metadata (`mods:namePart`) explicitly attributes the document to `Barack H. Obama`.
 3. **Tenure date bound:** `mods:dateIssued` falls within `2009-01-20` through `2017-01-19` inclusive.
-4. **Pro-forma Annual Notice Filter:** Routine statutory continuation notices (specifically titles matching `^Continuation of the National Emergency`) MUST be excluded from issue numerator `N_i[t]` so automated IEEPA renewals do not simulate active operational or rhetorical attention.
+4. **Symmetric Pro-Forma Exclusion:** Exclude a record if and only if its title matches the exact deterministic regular-expression pattern `^Continuation of the National Emergency`. Every matching record MUST be excluded from both `N_i[t]` and `N_total[t]`. This is the sole pro-forma title exclusion; no subjective, semantic, or qualitative filtering rules are permitted.
 
 ### 2.3 Quarterly `attention_share[t]`
 For issue $i$ in quarter $t \in [\text{2009-Q1}, \text{2017-Q1}]$:
 $$attention_share_i[t] = \frac{N_i[t]}{N_{\text{total}}[t]}$$
-where $N_{\text{total}}[t] > 0$ is the count of admitted Obama `DCPD` documents in quarter $t$, and $N_i[t]$ is the count of admitted non-pro-forma documents matching issue $i$'s frozen `MODS` subject and/or bounded full-text/title rule (Section 5).
+where $N_{\text{total}}[t] > 0$ is the count of admitted Obama `DCPD` documents in quarter $t$ after applying the symmetric title exclusion in Section 2.2, and $N_i[t]$ is the count, from that same eligible document set, matching issue $i$'s frozen `MODS` subject and/or bounded full-text/title rule (Section 5). Thus a title matching `^Continuation of the National Emergency` contributes to neither `N_i[t]` nor `N_total[t]`.
 
 ---
 
@@ -60,8 +60,10 @@ $$\text{issue\_status}_i[t] \in \{\text{"open"}, \text{"closed"}, \text{"unverif
 ### 3.2 Strict No-Lookahead Evaluation (`abandonment_onset[t]`)
 All detector outputs at quarter $t$ MUST use only quarters $[t_0(i) .. t]$. Modifying or deleting records after quarter $t$ MUST NOT alter any classification at or before quarter $t$.
 
-- **Baseline Formation Window:** $W_0(i) = [t_0(i), \min(t_0(i) + 2, t_{\text{close}}(i) - 1)]$, where:
+- **Fixed Baseline Formation Window:** $W_0(i) = [t_0(i), t_0(i) + 2]$ — exactly three consecutive quarters, inclusive, with no shortening based on the closure quarter. The baseline is formed only after all three observations in `[t_0(i), t_0(i) + 2]` are available:
   $$\bar{S}_0(i) = \text{mean}_{q \in W_0(i)} attention_share_i[q]$$
+- **Early-Closure Rule:** If an issue closes before the full three-quarter baseline window has completed (that is, before the observation for `t_0(i) + 2` is available), its status transitions to `"closed"`, it emits `0` alerts, and its baseline remains unformed. Do not shorten the window and do not insert synthetic values or `0.0` padding (**without zero-imputation**). A closed issue cannot emit an onset alert.
+- **Earliest Eligible Alarm:** No alarm may fire before `t >= t_0(i) + 3`; the two-quarter trailing-attention test and onset evaluation begin only at that quarter.
 - **Minimum Salience Admission Gate:** An issue enters active collapse monitoring only if $\bar{S}_0(i) \ge S_{\min}$ (avoiding false triggers on negligible baseline counts).
 - **Two-Quarter Trailing Attention:** For $t \ge t_0(i) + 3$:
   $$\bar{S}_{\text{2q}, i}[t] = \frac{1}{2}\left(attention_share_i[t-1] + attention_share_i[t]\right)$$
@@ -76,7 +78,7 @@ All detector outputs at quarter $t$ MUST use only quarters $[t_0(i) .. t]$. Modi
 
 ## 4. Frozen Calibration and Cold-Test Issue Cohort (`ISS-01`..`ISS-06`)
 
-Thresholds $(S_{\min}, \theta_{\text{drop}})$ MUST be calibrated **solely** on the 2-issue Calibration Set and frozen before evaluating the 4-issue Cold-Test Set. Cold-test issues and negative controls MUST NOT be altered or reclassified after inspecting cold-test scores.
+`S_min = 0.005` MUST be fixed a priori, before corpus counts or issue-level scores are inspected; it is not calibrated. Only the single parameter `theta_drop` may be calibrated solely on the 2-issue Calibration Set (`ISS-01`, `ISS-02`; `n=2`) and then frozen before evaluating the 4-issue Cold-Test Set. This `n=2` calibration establishes directional separation only; it does **not** establish statistical generalization. Cold-test issues and negative controls MUST NOT be altered or reclassified after inspecting cold-test scores.
 
 | Split | Issue ID | Issue Name | Commitment Quarter ($t_0$) | Institutional Resolution / Expected Status | Expected Onset Behavior |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -106,8 +108,16 @@ Every issue matcher operates strictly on admitted non-pro-forma Obama `DCPD` doc
 
 | Requirement | Acceptance Criterion | Enforcement Stage |
 | :--- | :--- | :--- |
-| Tenure scope lock | Exactly `33` quarters (`2009-Q1`–`2017-Q1`); outside quarters marked `not_applicable`; post-`2017-01-19` documents excluded | Contract + Runtime (`PR #16`/`#17`) |
-| `DCPD` corpus integrity | Only `^DCPD-\d{9}$` attributed to `Barack H. Obama`; `DIGEST`/`CHECKLIST`/`ACTSAPPROVED`/`NOMINATIONS` excluded; annual pro-forma notices filtered | Contract + Runtime (`PR #16`) |
-| Closure protection (`negative controls`) | Zero `abandonment_onset` alerts emitted on `ISS-02`, `ISS-05`, or `ISS-06` after their verified `closed` quarter | Contract + Runtime (`PR #17`) |
-| No-lookahead invariance | Appending or modifying observations in `t+1..` leaves all signals and baselines at `<= t` bit-for-bit identical | Contract + Runtime (`PR #17`) |
-| `v2` non-interference | `scripts/detect_juncture.py`, `data/timeline.csv`, `data/anchors.csv`, and `data/divergence_pairs.csv` remain unchanged | Contract (`PR #15`) + Runtime |
+| Tenure scope lock | Exactly `33` quarters (`2009-Q1`–`2017-Q1`); outside quarters marked `not_applicable`; post-`2017-01-19` documents excluded | Contract + Runtime (`PR #18`/`#19`) |
+| `DCPD` corpus integrity | Only `^DCPD-\d{9}$` attributed to `Barack H. Obama`; `DIGEST`/`CHECKLIST`/`ACTSAPPROVED`/`NOMINATIONS` excluded; annual pro-forma notices filtered | Contract + Runtime (`PR #18`) |
+| Closure protection (`negative controls`) | Zero `abandonment_onset` alerts emitted on `ISS-02`, `ISS-05`, or `ISS-06` after their verified `closed` quarter | Contract + Runtime (`PR #19`) |
+| No-lookahead invariance | Appending or modifying observations in `t+1..` leaves all signals and baselines at `<= t` bit-for-bit identical | Contract + Runtime (`PR #19`) |
+| `v2` non-interference | `scripts/detect_juncture.py`, `data/timeline.csv`, `data/anchors.csv`, and `data/divergence_pairs.csv` remain unchanged | Contract (`PR #15`) + Runtime (`PR #19`) |
+---
+
+## 7. Pre-Registration Amendment Log (`PR #17` — Applied Prior to Fetching `DCPD` Data)
+
+- **Amendment A1 — Symmetric Pro-Forma Exclusion:** The exact title pattern `^Continuation of the National Emergency` is excluded from both `N_i[t]` and `N_total[t]`; no subjective or qualitative title filtering is allowed.
+- **Amendment A2 — Fixed Causal Baseline:** `W_0(i) = [t_0(i), t_0(i) + 2]` is fixed at three consecutive quarters. No alarm fires before `t >= t_0(i) + 3`. An issue closing before the complete baseline window is observed transitions to `"closed"` with `0` alerts; the baseline is not shortened or padded (**without zero-imputation**).
+- **Amendment A3 — A Priori Salience Floor and Calibration Disclosure:** `S_min = 0.005` is fixed a priori. Only `theta_drop` is calibrated on (`ISS-01`, `ISS-02`; `n=2`). This establishes directional separation only; it does **not** establish statistical generalization.
+- **Amendment A4 — Staged Runtime Test Gates:** `RUN_V3_CORPUS_TESTS=1` is enforced in CI on PR #18 when the DCPD corpus is delivered; `RUN_V3_DETECTOR_TESTS=1` is enforced in CI on PR #19 when the abandonment detector is delivered. Contract documentation tests remain active on every commit.
