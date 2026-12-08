@@ -21,7 +21,8 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from collections import Counter
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime, timezone
+from email.utils import parsedate_to_datetime
 from functools import lru_cache
 from html.parser import HTMLParser
 from pathlib import Path
@@ -185,6 +186,22 @@ def _host_lock(url: str):
         return lock
 
 
+def _retry_after_seconds(value: str | None) -> float:
+    """Parse Retry-After as delta-seconds or an HTTP date."""
+    if not value:
+        return 0.0
+    try:
+        return max(0.0, float(value.strip()))
+    except (TypeError, ValueError):
+        try:
+            retry_at = parsedate_to_datetime(value)
+            if retry_at.tzinfo is None:
+                retry_at = retry_at.replace(tzinfo=timezone.utc)
+            return max(0.0, (retry_at - datetime.now(timezone.utc)).total_seconds())
+        except (TypeError, ValueError, OverflowError):
+            return 0.0
+
+
 def _is_transient_network_error(exc: Exception) -> bool:
     """Classify retryable transport failures, including TLS and temporary DNS errors."""
     if isinstance(exc, HTTPError):
@@ -258,8 +275,14 @@ def _fetch_source_locked(url: str, timeout: int = 30, retries: int = 2, max_byte
                     return "unreadable", visible, "extracted source text is too short", final_url
                 return "accessible", visible[:1_000_000], "", final_url
         except HTTPError as exc:
-            # HTTP statuses such as 404 are definitive, not transient transport failures.
-            return "unavailable", "", f"HTTP {exc.code}: {exc.reason}", exc.geturl()
+            # Retry throttling and temporary server failures; keep definitive client errors terminal.
+            retryable_http = {408, 425, 429, 500, 502, 503, 504}
+            if exc.code not in retryable_http or attempt >= retries:
+                return "unavailable", "", f"HTTP {exc.code}: {exc.reason}", exc.geturl()
+
+            retry_after = _retry_after_seconds((exc.headers or {}).get("Retry-After"))
+            backoff = 10 * (attempt + 1) if archive_host else 0.25 * (attempt + 1)
+            time.sleep(min(60.0, max(backoff, retry_after)))
         except Exception as exc:
             last_error = f"{type(exc).__name__}: {exc}"
             if archive_host and not _is_transient_network_error(exc):
