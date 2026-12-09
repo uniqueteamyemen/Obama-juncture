@@ -1,7 +1,7 @@
 {
   "status": "evaluated",
-  "run_id": "48119571780",
-  "commit_sha": "989d210c83ef99babada873e58fe0533fe6939b1",
+  "run_id": "48341500987",
+  "commit_sha": "aace1bd3bf66404bff7dfe937e03d2efd3494981",
   "replay_command": "python scripts/fetch_quantitative.py && python -m unittest discover -s tests -v && python scripts/run_gate.py --dry-run && python scripts/detect_juncture.py",
   "timeline_events": 57,
   "quarterly_observations": 148,
@@ -114,10 +114,10 @@
   "inputs": {
     "data/timeline.csv": "1cd28f1af62100b7439436af4f784ceb146ac804c8456833c5738f051918bb1e",
     "data/anchors.csv": "4e878f67bbe8990c3541b4aa47eb38858dbeb090ba33a5b5bea386f6f0a30c83",
-    "data/presidential_documents.csv": "324d9564f63a55112a90ae0de6f189b620b0033acf79233cb7a8a0078a1078d1",
+    "data/presidential_documents.csv": "f3a477314dec7afe8b1a2103598319166f0acaf97b635c56489bc7b1116d82c6",
     "data/domain_state_series.csv": "92addd2ce13a45e6214078c1a1d616f6d900691a8c459eefadd965b8a0e344e3",
     "scripts/detect_juncture.py": "3a71aa5669da375bccd7fb0f4f73cb91ee5017e3d2d1b742417390d091aa1823"
   },
-  "artifact_sha256": "2eaac2bbb5b637238a5679209a7df9a65332bf735097b4055eec084d85cfc3a4",
+  "artifact_sha256": "b147e2f45efd1d691b2bbdad48d597772bf8de271e6a075e61776432410f553e",
   "artifact_manifest": "outputs/juncture_artifact_manifest.json"
 }
