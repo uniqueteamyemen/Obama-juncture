@@ -1,0 +1,7 @@
+issue_id,issue_slug,issue_name,split,is_negative_control,commitment_quarter,commitment_date,commitment_event_id,resolution_quarter,resolution_date,resolution_event_id,expected_terminal_status
+ISS-01,guantanamo_closure,Guantánamo Detention Facility Closure,calibration,false,2009-Q1,2009-01-22,V3-EVT-001,,,,open
+ISS-02,dadt_repeal,"Don't Ask, Don't Tell (DADT) Repeal",calibration,true,2010-Q1,2010-01-27,V3-EVT-002,2010-Q4,2010-12-22,V3-EVT-003,closed
+ISS-03,libya_wpr,Libya Military Intervention & War Powers Scope,cold_test,false,2011-Q1,2011-03-21,V3-EVT-004,,,,open
+ISS-04,transparency_sec215,Open Government Transparency vs. Section 215 Metadata,cold_test,false,2009-Q1,2009-01-21,V3-EVT-005,2015-Q2,2015-06-02,V3-EVT-006,closed
+ISS-05,aca_enactment,Affordable Care Act (ACA) Enactment,cold_test,true,2009-Q1,2009-02-24,V3-EVT-007,2010-Q1,2010-03-23,V3-EVT-008,closed
+ISS-06,iraq_withdrawal,Iraq Combat Troop Withdrawal,cold_test,true,2009-Q1,2009-02-27,V3-EVT-009,2011-Q4,2011-12-14,V3-EVT-010,closed
