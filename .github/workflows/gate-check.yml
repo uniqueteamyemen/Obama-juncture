@@ -95,8 +95,108 @@ jobs:
           print(json.dumps({'intake':'pending_full_gate','errors':errors,'status':desired},ensure_ascii=False))
           PY
 
-  evidence-gate:
+  plan-gate:
     if: github.event_name != 'issues' && (github.event_name != 'push' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    outputs:
+      sharded: ${{ steps.plan.outputs.sharded }}
+      pending_events: ${{ steps.plan.outputs.pending_events }}
+    steps:
+      - name: Checkout evaluated revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.ref }}
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Plan Evidence Gate work without network access
+        id: plan
+        env:
+          GATE_EVALUATED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          GATE_MODE: ${{ inputs.mode || 'dry-run' }}
+          GATE_OFFLINE: ${{ inputs.offline || 'false' }}
+          GATE_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GATE_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          ARGS=()
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ "$GATE_MODE" = "write" ]; then ARGS+=(--write); else ARGS+=(--dry-run); fi
+            if [ "$GATE_OFFLINE" = "true" ]; then ARGS+=(--offline); fi
+          elif [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            if [ -n "$GATE_BASE_SHA" ]; then ARGS+=(--write --changed-from "$GATE_BASE_SHA"); else ARGS+=(--write); fi
+          elif [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            if [ -n "$GATE_BEFORE_SHA" ] && [ "$GATE_BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then ARGS+=(--write --changed-from "$GATE_BEFORE_SHA"); else ARGS+=(--write); fi
+          else
+            ARGS+=(--write)
+          fi
+          PLAN_JSON="$(python scripts/run_gate.py "${ARGS[@]}" --plan)"
+          echo "$PLAN_JSON"
+          PENDING_EVENTS="$(PLAN_JSON="$PLAN_JSON" python -c 'import json, os; print(json.loads(os.environ["PLAN_JSON"])["pending_events"])')"
+          SHARDED=false
+          if [ "$PENDING_EVENTS" -gt 12 ] && [ "$GATE_OFFLINE" != "true" ]; then SHARDED=true; fi
+          echo "sharded=$SHARDED" >> "$GITHUB_OUTPUT"
+          echo "pending_events=$PENDING_EVENTS" >> "$GITHUB_OUTPUT"
+
+  evidence-gate-shard:
+    needs: [plan-gate]
+    if: needs.plan-gate.outputs.sharded == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    steps:
+      - name: Checkout evaluated revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.ref }}
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run Evidence Gate shard
+        env:
+          GATE_EVALUATED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          GATE_MODE: ${{ inputs.mode || 'dry-run' }}
+          GATE_OFFLINE: ${{ inputs.offline || 'false' }}
+          GATE_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GATE_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          mkdir -p .gate_shards
+          ARGS=()
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ "$GATE_MODE" = "write" ]; then ARGS+=(--write); else ARGS+=(--dry-run); fi
+            if [ "$GATE_OFFLINE" = "true" ]; then ARGS+=(--offline); fi
+          elif [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            if [ -n "$GATE_BASE_SHA" ]; then ARGS+=(--write --changed-from "$GATE_BASE_SHA"); else ARGS+=(--write); fi
+          elif [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            if [ -n "$GATE_BEFORE_SHA" ] && [ "$GATE_BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then ARGS+=(--write --changed-from "$GATE_BEFORE_SHA"); else ARGS+=(--write); fi
+          else
+            ARGS+=(--write)
+          fi
+          python scripts/run_gate.py "${ARGS[@]}" \
+            --shard-index ${{ matrix.shard }} --shard-total 6 \
+            --shard-out ".gate_shards/shard-${{ matrix.shard }}.json"
+
+      - name: Upload Evidence Gate shard
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gate-shard-${{ matrix.shard }}
+          path: .gate_shards/shard-${{ matrix.shard }}.json
+          if-no-files-found: ignore
+
+  evidence-gate:
+    needs: [plan-gate, evidence-gate-shard]
+    if: always() && needs.plan-gate.result == 'success' && needs.evidence-gate-shard.result != 'cancelled'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -116,46 +216,45 @@ jobs:
         run: python scripts/fetch_quantitative.py
 
       - name: Run gate and v2 runtime acceptance tests
+        id: tests
         env:
           RUN_V2_IMPLEMENTATION_TESTS: "1"
         run: python -m unittest discover -s tests -v
+
+      - name: Download Evidence Gate shard artifacts
+        if: always() && needs.plan-gate.outputs.sharded == 'true'
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: gate-shard-*
+          merge-multiple: true
+          path: .gate_shards
 
       - name: Run Evidence Gate
         id: gate
         env:
           GATE_EVALUATED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           GATE_MODE: ${{ inputs.mode || 'dry-run' }}
-          GATE_OFFLINE: ${{ inputs.offline || false }}
+          GATE_OFFLINE: ${{ inputs.offline || 'false' }}
           GATE_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           GATE_BEFORE_SHA: ${{ github.event.before }}
+          SHARDED: ${{ needs.plan-gate.outputs.sharded }}
         run: |
+          ARGS=()
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
-            if [ "$GATE_MODE" = "write" ]; then
-              ARGS=(--write)
-            else
-              ARGS=(--dry-run)
-            fi
-            if [ "$GATE_OFFLINE" = "true" ]; then
-              ARGS+=(--offline)
-            fi
-            python scripts/run_gate.py "${ARGS[@]}"
+            if [ "$GATE_MODE" = "write" ]; then ARGS+=(--write); else ARGS+=(--dry-run); fi
+            if [ "$GATE_OFFLINE" = "true" ]; then ARGS+=(--offline); fi
           elif [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            if [ -n "$GATE_BASE_SHA" ]; then
-              python scripts/run_gate.py --write --changed-from "$GATE_BASE_SHA"
-            else
-              echo "PR base SHA unavailable; falling back to a full Evidence Gate sweep."
-              python scripts/run_gate.py --write
-            fi
+            if [ -n "$GATE_BASE_SHA" ]; then ARGS+=(--write --changed-from "$GATE_BASE_SHA"); else ARGS+=(--write); fi
           elif [ "$GITHUB_EVENT_NAME" = "push" ]; then
-            if [ -n "$GATE_BEFORE_SHA" ] && [ "$GATE_BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
-              python scripts/run_gate.py --write --changed-from "$GATE_BEFORE_SHA"
-            else
-              echo "Push before SHA unavailable; falling back to a full Evidence Gate sweep."
-              python scripts/run_gate.py --write
-            fi
+            if [ -n "$GATE_BEFORE_SHA" ] && [ "$GATE_BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then ARGS+=(--write --changed-from "$GATE_BEFORE_SHA"); else ARGS+=(--write); fi
           else
-            # Scheduled runs intentionally perform a full weekly sweep.
-            python scripts/run_gate.py --write
+            ARGS+=(--write)
+          fi
+          if [ "$SHARDED" = "true" ]; then
+            python scripts/run_gate.py "${ARGS[@]}" --merge-shards .gate_shards
+          else
+            python scripts/run_gate.py "${ARGS[@]}"
           fi
 
       - name: Run Juncture Detector
