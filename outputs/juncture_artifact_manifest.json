@@ -1,11 +1,11 @@
 {
-  "run_id": "48341500987",
-  "commit_sha": "aace1bd3bf66404bff7dfe937e03d2efd3494981",
+  "run_id": "48352668199",
+  "commit_sha": "18eaa95d9a25a24f33ab4999d789e6acf566f20b",
   "replay_command": "python scripts/fetch_quantitative.py && python -m unittest discover -s tests -v && python scripts/run_gate.py --dry-run && python scripts/detect_juncture.py",
   "inputs": {
     "data/timeline.csv": "1cd28f1af62100b7439436af4f784ceb146ac804c8456833c5738f051918bb1e",
     "data/anchors.csv": "4e878f67bbe8990c3541b4aa47eb38858dbeb090ba33a5b5bea386f6f0a30c83",
-    "data/presidential_documents.csv": "f3a477314dec7afe8b1a2103598319166f0acaf97b635c56489bc7b1116d82c6",
+    "data/presidential_documents.csv": "e7c6a3f684fc900fbd2660b6d5ed0c23c626bbf90a14eb78c6b7b4fa1570cd88",
     "data/domain_state_series.csv": "92addd2ce13a45e6214078c1a1d616f6d900691a8c459eefadd965b8a0e344e3",
     "scripts/detect_juncture.py": "3a71aa5669da375bccd7fb0f4f73cb91ee5017e3d2d1b742417390d091aa1823"
   },
@@ -18,6 +18,6 @@
     "presidential_benchmark_pre_2009.csv": "6c5f001fd8fa80337c73c03aeb40a136566dc6a3221a6ebbed8992805d4d5546",
     "presidential_benchmark_all_presidents.csv": "c7acc4c6fa673a18cd416125d37b6ab1aff9c03f61785d5b4e69e4565d421132"
   },
-  "artifact_sha256": "b147e2f45efd1d691b2bbdad48d597772bf8de271e6a075e61776432410f553e",
+  "artifact_sha256": "6af5b8dc11f6a799bd17ca7b4a2fb86dd8f36b0d13c849089dce07bc8681c20e",
   "hash_definition": "SHA-256 of the canonical sorted input and output path:digest manifest."
 }
