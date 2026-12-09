@@ -20,7 +20,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timezone
 from email.utils import parsedate_to_datetime
 from functools import lru_cache
@@ -787,63 +787,261 @@ def persist(results):
             writer.writerows(rows)
 
 
+
+def _partition_events(events, claims, registry, changed_from, offline):
+    """Validate unique, non-empty record IDs and identify baseline-reusable events."""
+    seen = {}
+    for kind, rows, id_column in (("event", events, "event_id"), ("claim", claims, "claim_id")):
+        for index, row in enumerate(rows):
+            record_id = (row.get(id_column) or "").strip()
+            if not record_id:
+                raise ValueError(f"{kind} row {index} has an empty {id_column}")
+            if record_id in seen:
+                previous_kind, previous_index = seen[record_id]
+                raise ValueError(f"duplicate record ID {record_id!r}: {previous_kind} row {previous_index} and {kind} row {index}")
+            seen[record_id] = (kind, index)
+
+    baseline_events = _load_baseline_events(changed_from) if changed_from and not offline else None
+    event_results = [None] * len(events)
+    pending_indexes = []
+    for index, row in enumerate(events):
+        event_id = (row.get("event_id") or "").strip()
+        base_row = baseline_events.get(event_id) if baseline_events is not None else None
+        if baseline_events is not None and _can_reuse_baseline(row, base_row, registry, offline):
+            event_results[index] = _reused_finding(row, changed_from)
+        else:
+            pending_indexes.append(index)
+    return event_results, pending_indexes, baseline_events is not None
+
+
+def _reject_duplicate_json_keys(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON object key: {key!r}")
+        result[key] = value
+    return result
+
+
+def _finding_from_shard(payload, expected_kind, context):
+    required = set(Finding.__dataclass_fields__)
+    if not isinstance(payload, dict) or set(payload) != required:
+        raise ValueError(f"{context}: finding schema mismatch")
+    if payload.get("kind") != expected_kind:
+        raise ValueError(f"{context}: expected kind {expected_kind!r}")
+    if not isinstance(payload.get("id"), str) or not payload["id"].strip():
+        raise ValueError(f"{context}: empty finding id")
+    if not isinstance(payload.get("status"), str) or not payload["status"].startswith("gate:"):
+        raise ValueError(f"{context}: invalid finding status")
+    for key in ("issues", "warnings", "blockers"):
+        if not isinstance(payload.get(key), list) or any(not isinstance(item, str) for item in payload[key]):
+            raise ValueError(f"{context}: {key} must be a string list")
+    for key in ("description", "url", "access", "evidence", "final_url", "archive_url"):
+        if not isinstance(payload.get(key), str):
+            raise ValueError(f"{context}: {key} must be a string")
+    score = payload.get("match_score")
+    if score is not None and (isinstance(score, bool) or not isinstance(score, (int, float))):
+        raise ValueError(f"{context}: match_score must be numeric or null")
+    return Finding(**payload)
+
+
+def _load_merged_shards(shard_dir, expected_event_indexes, expected_claim_indexes):
+    """Require a complete shard set and exact, per-shard assignment coverage."""
+    shard_path = Path(shard_dir)
+    files = sorted(shard_path.glob("*.json")) if shard_path.is_dir() else []
+    if not files:
+        raise ValueError(f"no shard JSON files found in {shard_path}")
+    expected_event_indexes = list(expected_event_indexes)
+    expected_claim_indexes = list(expected_claim_indexes)
+    if len(expected_event_indexes) != len(set(expected_event_indexes)):
+        raise ValueError("expected event indexes contain duplicates")
+    if len(expected_claim_indexes) != len(set(expected_claim_indexes)):
+        raise ValueError("expected claim indexes contain duplicates")
+
+    shard_total = None
+    shards = {}
+    for shard_file in files:
+        try:
+            payload = json.loads(shard_file.read_text(encoding="utf-8"), object_pairs_hook=_reject_duplicate_json_keys)
+            if not isinstance(payload, dict) or set(payload) != {"shard_index", "shard_total", "events", "claims"}:
+                raise ValueError("top-level shard schema mismatch")
+            index, total = payload["shard_index"], payload["shard_total"]
+            if isinstance(index, bool) or not isinstance(index, int):
+                raise ValueError("shard_index must be an integer")
+            if isinstance(total, bool) or not isinstance(total, int) or total < 1:
+                raise ValueError("shard_total must be an integer >= 1")
+            if not 0 <= index < total:
+                raise ValueError("shard_index outside shard range")
+            if shard_total is None:
+                shard_total = total
+            elif shard_total != total:
+                raise ValueError("inconsistent shard_total values")
+            if index in shards:
+                raise ValueError(f"duplicate shard index {index}")
+            if not isinstance(payload["events"], dict) or not isinstance(payload["claims"], dict):
+                raise ValueError("events and claims must be objects")
+            shard_events, shard_claims = {}, {}
+            for key, finding in payload["events"].items():
+                if not re.fullmatch(r"(?:0|[1-9][0-9]*)", key):
+                    raise ValueError(f"invalid event index key {key!r}")
+                shard_events[int(key)] = _finding_from_shard(finding, "event", f"{shard_file.name}:events[{key}]")
+            for key, finding in payload["claims"].items():
+                if not re.fullmatch(r"(?:0|[1-9][0-9]*)", key):
+                    raise ValueError(f"invalid claim index key {key!r}")
+                shard_claims[int(key)] = _finding_from_shard(finding, "claim", f"{shard_file.name}:claims[{key}]")
+            shards[index] = (shard_events, shard_claims)
+        except (OSError, UnicodeError, json.JSONDecodeError, TypeError, ValueError) as exc:
+            raise ValueError(f"invalid shard file {shard_file.name}: {exc}") from exc
+
+    if shard_total is None or shard_total != len(files):
+        raise ValueError("shard files do not provide complete non-empty 0..N-1 coverage")
+    if set(shards) != set(range(shard_total)):
+        missing = sorted(set(range(shard_total)) - set(shards))
+        raise ValueError(f"shard index coverage mismatch; missing={missing}")
+
+    merged_events, merged_claims = {}, {}
+    for shard_index in range(shard_total):
+        shard_events, shard_claims = shards[shard_index]
+        expected_events = expected_event_indexes[shard_index::shard_total]
+        expected_claims = expected_claim_indexes[shard_index::shard_total]
+        if set(shard_events) != set(expected_events):
+            raise ValueError(f"shard {shard_index} event coverage mismatch: expected {expected_events}, got {sorted(shard_events)}")
+        if set(shard_claims) != set(expected_claims):
+            raise ValueError(f"shard {shard_index} claim coverage mismatch: expected {expected_claims}, got {sorted(shard_claims)}")
+        for record_index, finding in shard_events.items():
+            if record_index in merged_events:
+                raise ValueError(f"duplicate event result index {record_index}")
+            merged_events[record_index] = finding
+        for record_index, finding in shard_claims.items():
+            if record_index in merged_claims:
+                raise ValueError(f"duplicate claim result index {record_index}")
+            merged_claims[record_index] = finding
+    if set(merged_events) != set(expected_event_indexes):
+        raise ValueError("merged event coverage incomplete")
+    if set(merged_claims) != set(expected_claim_indexes):
+        raise ValueError("merged claim coverage incomplete")
+    return merged_events, merged_claims
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--write", action="store_true")
     mode.add_argument("--dry-run", action="store_true")
+    execution = parser.add_mutually_exclusive_group()
+    execution.add_argument("--plan", action="store_true", help="print a no-network execution plan")
+    execution.add_argument("--shard-index", type=int, help="zero-based shard index")
+    execution.add_argument("--merge-shards", metavar="DIR", help="merge a complete shard directory")
+    parser.add_argument("--shard-total", type=int, help="total shard count")
+    parser.add_argument("--shard-out", help="shard JSON output path")
     parser.add_argument("--offline", action="store_true")
     parser.add_argument("--changed-from", help="Git ref whose unchanged passed timeline rows may be reused")
     parser.add_argument("--workers", type=int, default=4, help="Maximum concurrent event inspections (default: 4)")
     args = parser.parse_args()
+
+    shard_mode = args.shard_index is not None
+    if shard_mode:
+        if args.shard_total is None or args.shard_out is None or not args.shard_out:
+            parser.error("--shard-index, --shard-total, and --shard-out must be provided together")
+        if args.shard_total < 1 or args.shard_index < 0 or args.shard_index >= args.shard_total:
+            parser.error("shard arguments require shard-total >= 1 and 0 <= shard-index < shard-total")
+    elif args.shard_total is not None or args.shard_out is not None:
+        parser.error("--shard-index, --shard-total, and --shard-out must be provided together")
+    if args.merge_shards is not None and not args.merge_shards:
+        parser.error("--merge-shards requires a directory path")
 
     events, _ = read_csv(DATA / "timeline.csv")
     claims, _ = read_csv(DATA / "investigation_queue.csv")
     if not events and not claims:
         print("No event or claim records found; refusing an empty successful run.", file=sys.stderr)
         return 2
-
     registry = registry_map()
-    baseline_events = None
-    if args.changed_from and not args.offline:
-        baseline_events = _load_baseline_events(args.changed_from)
-        if baseline_events is None:
-            print(
-                f"Incremental baseline {args.changed_from!r} unavailable or gate-core files changed; running a full sweep.",
-                file=sys.stderr,
-            )
-
-    event_results = [None] * len(events)
-    pending_indexes = []
-    for index, row in enumerate(events):
-        event_id = (row.get("event_id") or "").strip()
-        base_row = baseline_events.get(event_id) if baseline_events is not None else None
-        if baseline_events is not None and _can_reuse_baseline(row, base_row, registry, args.offline):
-            event_results[index] = _reused_finding(row, args.changed_from)
-        else:
-            pending_indexes.append(index)
-
-    if pending_indexes:
-        worker_count = max(1, min(args.workers, len(pending_indexes) or 1))
-        with ThreadPoolExecutor(max_workers=worker_count) as executor:
-            pending_results = executor.map(
-                lambda index: inspect_event(
-                    events[index], registry, args.offline, create_archive=args.write
-                ),
-                pending_indexes,
-            )
-            for index, finding in zip(pending_indexes, pending_results):
-                event_results[index] = finding
-
-    if any(finding is None for finding in event_results):
-        raise RuntimeError("Internal error: one or more timeline events were not inspected or reused")
-
-    results = event_results + [inspect_claim(row, registry, args.offline) for row in claims]
-    ids = [result.id for result in results if result.id]
-    duplicates = [record_id for record_id, count in Counter(ids).items() if count > 1]
-    if duplicates:
-        print("Duplicate record IDs: " + ", ".join(duplicates), file=sys.stderr)
+    try:
+        event_results, pending_indexes, baseline_available = _partition_events(
+            events, claims, registry, args.changed_from, args.offline
+        )
+    except ValueError as exc:
+        print(f"Evidence Gate input validation failed: {exc}", file=sys.stderr)
         return 2
+    if args.changed_from and not args.offline and not baseline_available:
+        print(f"Incremental baseline {args.changed_from!r} unavailable or gate-core files changed; running a full sweep.", file=sys.stderr)
+
+    if args.plan:
+        print(json.dumps({
+            "total_events": len(events),
+            "reused_events": len(events) - len(pending_indexes),
+            "pending_events": len(pending_indexes),
+            "pending_claims": len(claims),
+            "baseline_available": baseline_available,
+        }, ensure_ascii=False))
+        return 0
+
+    claim_indexes = list(range(len(claims)))
+    if shard_mode:
+        selected_event_indexes = pending_indexes[args.shard_index::args.shard_total]
+        selected_claim_indexes = claim_indexes[args.shard_index::args.shard_total]
+        shard_events = {}
+        if selected_event_indexes:
+            workers = max(1, min(args.workers, len(selected_event_indexes)))
+            with ThreadPoolExecutor(max_workers=workers) as executor:
+                findings = executor.map(
+                    lambda index: inspect_event(events[index], registry, args.offline, create_archive=args.write),
+                    selected_event_indexes,
+                )
+                shard_events = {str(index): asdict(finding) for index, finding in zip(selected_event_indexes, findings)}
+        shard_claims = {
+            str(index): asdict(inspect_claim(claims[index], registry, args.offline))
+            for index in selected_claim_indexes
+        }
+        payload = {
+            "shard_index": args.shard_index, "shard_total": args.shard_total,
+            "events": shard_events, "claims": shard_claims,
+        }
+        shard_path = Path(args.shard_out)
+        shard_path.parent.mkdir(parents=True, exist_ok=True)
+        shard_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        findings = [Finding(**item) for item in shard_events.values()] + [Finding(**item) for item in shard_claims.values()]
+        counts = Counter(item.status for item in findings)
+        print(json.dumps({
+            "shard_index": args.shard_index, "shard_total": args.shard_total,
+            "records": len(findings), "statuses": dict(counts),
+            "all_records_passed": all(item.status == "gate:passed" for item in findings),
+            "shard_out": str(shard_path),
+        }, ensure_ascii=False))
+        return 1 if any(item.status != "gate:passed" for item in findings) else 0
+
+    if args.merge_shards is not None:
+        try:
+            merged_events, merged_claims = _load_merged_shards(args.merge_shards, pending_indexes, claim_indexes)
+            for index, finding in merged_events.items():
+                if finding.id != (events[index].get("event_id") or "").strip():
+                    raise ValueError(f"event identity mismatch at row index {index}")
+                event_results[index] = finding
+            claim_results = [None] * len(claims)
+            for index, finding in merged_claims.items():
+                if finding.id != (claims[index].get("claim_id") or "").strip():
+                    raise ValueError(f"claim identity mismatch at row index {index}")
+                claim_results[index] = finding
+        except (OSError, ValueError) as exc:
+            print(f"Evidence Gate shard merge failed: {exc}", file=sys.stderr)
+            return 2
+        if any(item is None for item in event_results) or any(item is None for item in claim_results):
+            print("Evidence Gate shard merge failed: one or more CSV result positions are empty", file=sys.stderr)
+            return 2
+        results = event_results + claim_results
+    else:
+        if pending_indexes:
+            workers = max(1, min(args.workers, len(pending_indexes)))
+            with ThreadPoolExecutor(max_workers=workers) as executor:
+                findings = executor.map(
+                    lambda index: inspect_event(events[index], registry, args.offline, create_archive=args.write),
+                    pending_indexes,
+                )
+                for index, finding in zip(pending_indexes, findings):
+                    event_results[index] = finding
+        if any(item is None for item in event_results):
+            raise RuntimeError("Internal error: one or more timeline events were not inspected or reused")
+        results = event_results + [inspect_claim(row, registry, args.offline) for row in claims]
 
     write_outputs(results)
     if args.write:

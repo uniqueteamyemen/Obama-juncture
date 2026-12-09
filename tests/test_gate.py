@@ -1,11 +1,15 @@
 import csv
 import importlib.util
+import io
+import re
 import json
 import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from dataclasses import asdict
+from contextlib import redirect_stderr, redirect_stdout
 from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location(
@@ -588,6 +592,202 @@ class GateTests(unittest.TestCase):
         self.assertIn("404", detail)
         self.assertEqual(len(terminal_attempts), 1)
         gate.fetch_source.cache_clear()
+
+
+    def _write_cli_fixture(self, root, event_count=4, claim_count=2):
+        data_dir = root / "data"
+        data_dir.mkdir(parents=True, exist_ok=True)
+        events = []
+        for index in range(event_count):
+            row = self.event()
+            row["event_id"] = f"T-{index + 1}"
+            row["event_description"] = f"fixture event {index + 1}"
+            row["gate_status"] = ""
+            row["gate_notes"] = ""
+            events.append(row)
+        with (data_dir / "timeline.csv").open("w", encoding="utf-8", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=list(events[0]) if events else ["event_id"])
+            writer.writeheader()
+            writer.writerows(events)
+        claims = [{
+            "claim_id": f"C-{index + 1}", "claim_statement": f"fixture claim {index + 1}",
+            "status": "", "source_url": "https://www.archives.gov/electoral-college/2008",
+            "source_type": "primary", "falsifier": "A primary record that contradicts this claim.",
+        } for index in range(claim_count)]
+        with (data_dir / "investigation_queue.csv").open("w", encoding="utf-8", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=list(claims[0]) if claims else ["claim_id", "status"])
+            writer.writeheader()
+            writer.writerows(claims)
+        return data_dir, events, claims
+
+    def _run_gate_cli(self, argv, data_dir, out_dir):
+        with (
+            patch.object(gate, "DATA", data_dir),
+            patch.object(gate, "OUT", out_dir),
+            patch.object(gate, "registry_map", return_value={}),
+            patch.object(gate, "inspect_event", side_effect=lambda row, registry, offline=False, create_archive=False: gate.Finding(
+                row["event_id"], "event", "gate:passed", description=row["event_description"],
+                url=row["source_url"], access="accessible", match_score=1.0,
+                evidence="stable-event-evidence", archive_url=row.get("source_archive_url", ""),
+            )),
+            patch.object(gate, "inspect_claim", side_effect=lambda row, registry, offline=False: gate.Finding(
+                row["claim_id"], "claim", "gate:passed", description=row["claim_statement"],
+                url=row["source_url"], access="accessible", match_score=1.0, evidence="stable-claim-evidence",
+            )),
+            patch.object(sys, "argv", ["run_gate.py", *argv]),
+        ):
+            stdout, stderr = io.StringIO(), io.StringIO()
+            with redirect_stdout(stdout), redirect_stderr(stderr):
+                result = gate.main()
+            return result, stdout.getvalue(), stderr.getvalue()
+
+    def test_plan_json_reports_baseline_reuse_and_offline_disables_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            data_dir, events, _ = self._write_cli_fixture(root, event_count=1, claim_count=2)
+            out_dir = root / "outputs"
+            with (
+                patch.object(gate, "DATA", data_dir), patch.object(gate, "OUT", out_dir),
+                patch.object(gate, "registry_map", return_value={}),
+                patch.object(gate, "_load_baseline_events", return_value={"T-1": events[0]}) as load_baseline,
+                patch.object(gate, "_can_reuse_baseline", return_value=True),
+                patch.object(gate, "write_outputs", side_effect=AssertionError("plan must not write")),
+                patch.object(gate, "persist", side_effect=AssertionError("plan must not persist")),
+                patch.object(sys, "argv", ["run_gate.py", "--changed-from", "base-ref", "--plan"]),
+            ):
+                output = io.StringIO()
+                with redirect_stdout(output):
+                    self.assertEqual(gate.main(), 0)
+                planned = json.loads(output.getvalue())
+            self.assertEqual(planned, {"total_events": 1, "reused_events": 1, "pending_events": 0, "pending_claims": 2, "baseline_available": True})
+            load_baseline.assert_called_once_with("base-ref")
+            self.assertFalse(out_dir.exists())
+            with (
+                patch.object(gate, "DATA", data_dir), patch.object(gate, "OUT", out_dir),
+                patch.object(gate, "registry_map", return_value={}),
+                patch.object(gate, "_load_baseline_events") as offline_load,
+                patch.object(gate, "_can_reuse_baseline", side_effect=AssertionError("offline cannot reuse")),
+                patch.object(gate, "write_outputs", side_effect=AssertionError("plan must not write")),
+                patch.object(gate, "persist", side_effect=AssertionError("plan must not persist")),
+                patch.object(sys, "argv", ["run_gate.py", "--changed-from", "base-ref", "--offline", "--plan"]),
+            ):
+                output = io.StringIO()
+                with redirect_stdout(output):
+                    self.assertEqual(gate.main(), 0)
+                offline_plan = json.loads(output.getvalue())
+            self.assertEqual(offline_plan["reused_events"], 0)
+            self.assertEqual(offline_plan["pending_events"], 1)
+            self.assertFalse(offline_plan["baseline_available"])
+            offline_load.assert_not_called()
+            self.assertFalse(out_dir.exists())
+
+    def test_multi_shard_round_trip_matches_single_outputs_and_write_semantics(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            single_data, _, _ = self._write_cli_fixture(root / "single")
+            single_out = root / "single" / "outputs"
+            result, _, _ = self._run_gate_cli(["--write"], single_data, single_out)
+            self.assertEqual(result, 0)
+            expected_csv = (single_out / "gate_results.csv").read_bytes()
+            expected_labels = (single_out / "labels.json").read_bytes()
+
+            shard_data, _, _ = self._write_cli_fixture(root / "sharded")
+            shard_out, shard_dir = root / "sharded" / "outputs", root / "sharded" / ".gate_shards"
+            shard_dir.mkdir(parents=True)
+            for index in range(2):
+                with patch.object(gate, "persist", side_effect=AssertionError("shard must not persist")):
+                    result, _, _ = self._run_gate_cli([
+                        "--write", "--shard-index", str(index), "--shard-total", "2",
+                        "--shard-out", str(shard_dir / f"shard-{index}.json"),
+                    ], shard_data, shard_out)
+                self.assertEqual(result, 0)
+                self.assertFalse(shard_out.exists())
+            with patch.object(gate, "persist", wraps=gate.persist) as persist_spy:
+                result, _, _ = self._run_gate_cli(["--write", "--merge-shards", str(shard_dir)], shard_data, shard_out)
+                self.assertEqual(result, 0)
+                persist_spy.assert_called_once()
+            self.assertEqual((shard_out / "gate_results.csv").read_bytes(), expected_csv)
+            self.assertEqual((shard_out / "labels.json").read_bytes(), expected_labels)
+            with (shard_data / "timeline.csv").open(encoding="utf-8", newline="") as stream:
+                self.assertTrue(all(row["gate_status"] == "passed" for row in csv.DictReader(stream)))
+            with (shard_data / "investigation_queue.csv").open(encoding="utf-8", newline="") as stream:
+                self.assertTrue(all(row["status"] == "passed" for row in csv.DictReader(stream)))
+
+            dry_data, _, _ = self._write_cli_fixture(root / "dry-merge")
+            dry_out, dry_shards = root / "dry-merge" / "outputs", root / "dry-merge" / ".gate_shards"
+            dry_shards.mkdir(parents=True)
+            for index in range(2):
+                result, _, _ = self._run_gate_cli([
+                    "--shard-index", str(index), "--shard-total", "2",
+                    "--shard-out", str(dry_shards / f"shard-{index}.json"),
+                ], dry_data, dry_out)
+                self.assertEqual(result, 0)
+            with patch.object(gate, "persist", side_effect=AssertionError("dry-run must not persist")):
+                result, _, _ = self._run_gate_cli(["--dry-run", "--merge-shards", str(dry_shards)], dry_data, dry_out)
+                self.assertEqual(result, 0)
+
+    def test_merge_rejects_missing_or_duplicated_shards_with_exit_two(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            data_dir, events, claims = self._write_cli_fixture(root, event_count=2, claim_count=1)
+            shard0 = {
+                "shard_index": 0, "shard_total": 2,
+                "events": {"0": asdict(gate.Finding(events[0]["event_id"], "event", "gate:passed"))},
+                "claims": {"0": asdict(gate.Finding(claims[0]["claim_id"], "claim", "gate:passed"))},
+            }
+            missing = root / "missing"
+            missing.mkdir()
+            (missing / "shard-0.json").write_text(json.dumps(shard0), encoding="utf-8")
+            result, _, err = self._run_gate_cli(["--merge-shards", str(missing)], data_dir, root / "out-missing")
+            self.assertEqual(result, 2)
+            self.assertIn("merge failed", err.lower())
+
+            duplicate = root / "duplicate"
+            duplicate.mkdir()
+            (duplicate / "a.json").write_text(json.dumps(shard0), encoding="utf-8")
+            another = {
+                "shard_index": 0, "shard_total": 2,
+                "events": {"1": asdict(gate.Finding(events[1]["event_id"], "event", "gate:passed"))},
+                "claims": {},
+            }
+            (duplicate / "b.json").write_text(json.dumps(another), encoding="utf-8")
+            result, _, err = self._run_gate_cli(["--merge-shards", str(duplicate)], data_dir, root / "out-duplicate")
+            self.assertEqual(result, 2)
+            self.assertIn("merge failed", err.lower())
+
+    def test_matrix_workflow_contains_sharding_and_preserves_every_checkout_ref(self):
+        workflow = (gate.ROOT / ".github" / "workflows" / "gate-check.yml").read_text(encoding="utf-8")
+        for text in ("  plan-gate:", "  evidence-gate-shard:", "fail-fast: false", "--merge-shards", ".gate_shards"):
+            self.assertIn(text, workflow)
+        expected = "ref: ${{ github.event.pull_request.head.sha || github.ref }}"
+        count = 0
+        lines = workflow.splitlines()
+        for index, line in enumerate(lines):
+            if re.search(r"uses:\s*actions/checkout@", line):
+                count += 1
+                block = "\n".join(lines[index:index + 9])
+                self.assertIn(expected, block)
+                self.assertIn("fetch-depth: 0", block)
+                self.assertNotIn("github.sha", block)
+        self.assertGreaterEqual(count, 3)
+
+
+
+    def test_partition_rejects_empty_and_duplicate_ids_before_inspection(self):
+        registry = {}
+        with self.assertRaisesRegex(ValueError, "empty event_id"):
+            gate._partition_events([{"event_id": ""}], [], registry, None, False)
+        with self.assertRaisesRegex(ValueError, "duplicate record ID"):
+            gate._partition_events(
+                [{"event_id": "DUP"}, {"event_id": "DUP"}], [],
+                registry, None, False,
+            )
+        with self.assertRaisesRegex(ValueError, "duplicate record ID"):
+            gate._partition_events(
+                [{"event_id": "SAME"}], [{"claim_id": "SAME"}],
+                registry, None, False,
+            )
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
