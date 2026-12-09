@@ -789,5 +789,59 @@ class GateTests(unittest.TestCase):
             )
 
 
+    def test_v3_status_events_are_screened_and_persisted_without_touching_timeline(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            data_dir, _, _ = self._write_cli_fixture(root, event_count=2, claim_count=1)
+            timeline_path = data_dir / "timeline.csv"
+            timeline_rows, timeline_fields = gate.read_csv(timeline_path)
+            for row in timeline_rows:
+                row["gate_status"] = "passed"
+                row["gate_notes"] = ""
+            with timeline_path.open("w", encoding="utf-8", newline="") as stream:
+                writer = csv.DictWriter(stream, fieldnames=timeline_fields, lineterminator="\n")
+                writer.writeheader()
+                writer.writerows(timeline_rows)
+            timeline_before = timeline_path.read_bytes()
+
+            v3_path = data_dir / "v3_issue_status_events.csv"
+            v3_fields = [
+                "event_id","issue_id","status_transition","quarter","date","date_precision",
+                "event_description","category","sub_category","source_url","source_type","included_reason",
+                "decision_type","decision_actor","impact_scope","source_archive_url","gate_status","gate_notes",
+            ]
+            v3_row = {
+                "event_id": "V3-EVT-001", "issue_id": "ISS-01", "status_transition": "open",
+                "quarter": "2009-Q1", "date": "2009-01-22", "date_precision": "day",
+                "event_description": "President Barack Obama signed Executive Order 13492 directing review of Guantanamo detention facilities.",
+                "category": "Security", "sub_category": "Executive_Order",
+                "source_url": "https://obamawhitehouse.archives.gov/the-press-office/closure-guantanamo-detention-facilities",
+                "source_type": "primary", "included_reason": "The executive order records the detention review and closure directive.",
+                "decision_type": "exerted", "decision_actor": "Obama", "impact_scope": "national",
+                "source_archive_url": "https://web.archive.org/web/20261206170303/https://obamawhitehouse.archives.gov/the-press-office/closure-guantanamo-detention-facilities",
+                "gate_status": "", "gate_notes": "",
+            }
+            with v3_path.open("w", encoding="utf-8", newline="") as stream:
+                writer = csv.DictWriter(stream, fieldnames=v3_fields, lineterminator="\n")
+                writer.writeheader()
+                writer.writerow(v3_row)
+
+            out_dir = root / "outputs"
+            result, _, err = self._run_gate_cli(["--write"], data_dir, out_dir)
+            self.assertEqual(result, 0, err)
+            self.assertEqual(timeline_path.read_bytes(), timeline_before)
+
+            with v3_path.open(encoding="utf-8", newline="") as stream:
+                persisted = list(csv.DictReader(stream))
+            self.assertEqual(persisted[0]["gate_status"], "passed")
+
+            with (out_dir / "gate_results.csv").open(encoding="utf-8", newline="") as stream:
+                findings = list(csv.DictReader(stream))
+            v3_findings = [row for row in findings if row["record_id"] == "V3-EVT-001"]
+            self.assertEqual(len(v3_findings), 1)
+            self.assertEqual(v3_findings[0]["kind"], "v3_status_event")
+            self.assertEqual(v3_findings[0]["status"], "gate:passed")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

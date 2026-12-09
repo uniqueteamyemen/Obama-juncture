@@ -575,6 +575,41 @@ def _load_baseline_events(git_ref: str):
         return None
 
 
+def _load_baseline_v3_status_events(git_ref: str):
+    """Load prior V3 status-event rows under the same gate-core change guard."""
+    try:
+        verified = subprocess.run(
+            ["git", "rev-parse", "--verify", f"{git_ref}^{{commit}}"],
+            check=False, capture_output=True, text=True,
+        )
+        if verified.returncode != 0:
+            return None
+        changed = subprocess.run(
+            ["git", "diff", "--name-only", git_ref, "--", *GATE_CORE_FILES],
+            check=False, capture_output=True, text=True,
+        )
+        if changed.returncode != 0 or changed.stdout.strip():
+            return None
+        baseline = subprocess.run(
+            ["git", "show", f"{git_ref}:data/v3_issue_status_events.csv"],
+            check=False, capture_output=True, text=True,
+        )
+        if baseline.returncode != 0:
+            return None
+        reader = csv.DictReader(io.StringIO(baseline.stdout.lstrip("\ufeff")))
+        if "event_id" not in (reader.fieldnames or []):
+            return None
+        rows_by_id = {}
+        for base_row in reader:
+            event_id = (base_row.get("event_id") or "").strip()
+            if not event_id or event_id in rows_by_id:
+                return None
+            rows_by_id[event_id] = base_row
+        return rows_by_id
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
 def _can_reuse_baseline(row, base_row, registry, offline: bool) -> bool:
     """Reuse only a passed, structurally clean row that is identical to its baseline."""
     if offline or base_row is None or None in row or None in base_row:
@@ -752,12 +787,15 @@ def persist(results):
     for filename, kind, id_column in [
         ("timeline.csv", "event", "event_id"),
         ("investigation_queue.csv", "claim", "claim_id"),
+        ("v3_issue_status_events.csv", "v3_status_event", "event_id"),
     ]:
         path = DATA / filename
+        if not path.exists():
+            continue
         rows, fields = read_csv(path)
         if not fields:
             continue
-        if kind == "event":
+        if kind in {"event", "v3_status_event"}:
             for column in ("gate_status", "gate_notes", "source_archive_url"):
                 if column not in fields:
                     fields.append(column)
@@ -767,7 +805,7 @@ def persist(results):
             result = lookup.get((kind, (row.get(id_column) or "").strip()))
             if not result:
                 continue
-            if kind == "event":
+            if kind in {"event", "v3_status_event"}:
                 if any(note.startswith("unchanged from verified baseline ") for note in result.warnings):
                     continue
                 row["gate_status"] = result.status.removeprefix("gate:")
@@ -1042,6 +1080,44 @@ def main():
         if any(item is None for item in event_results):
             raise RuntimeError("Internal error: one or more timeline events were not inspected or reused")
         results = event_results + [inspect_claim(row, registry, args.offline) for row in claims]
+
+    v3_status_path = DATA / "v3_issue_status_events.csv"
+    if v3_status_path.exists():
+        v3_rows, v3_fields = read_csv(v3_status_path)
+        if not v3_fields or not v3_rows:
+            print("V3 status-event screening failed: file is empty or has no CSV header", file=sys.stderr)
+            return 2
+        existing_ids = {
+            (row.get("event_id") or "").strip() for row in events
+        } | {
+            (row.get("claim_id") or "").strip() for row in claims
+        }
+        seen_v3_ids = set()
+        for index, row in enumerate(v3_rows):
+            record_id = (row.get("event_id") or "").strip()
+            if not record_id:
+                print(f"V3 status-event screening failed: empty event_id at row {index}", file=sys.stderr)
+                return 2
+            if record_id in existing_ids or record_id in seen_v3_ids:
+                print(f"V3 status-event screening failed: duplicate record ID {record_id!r}", file=sys.stderr)
+                return 2
+            seen_v3_ids.add(record_id)
+
+        baseline_v3 = (
+            _load_baseline_v3_status_events(args.changed_from)
+            if args.changed_from and not args.offline else None
+        )
+        for row in v3_rows:
+            record_id = (row.get("event_id") or "").strip()
+            base_row = baseline_v3.get(record_id) if baseline_v3 is not None else None
+            if baseline_v3 is not None and _can_reuse_baseline(row, base_row, registry, args.offline):
+                finding = _reused_finding(row, args.changed_from)
+            else:
+                finding = inspect_event(
+                    row, registry, args.offline, create_archive=args.write
+                )
+            finding.kind = "v3_status_event"
+            results.append(finding)
 
     write_outputs(results)
     if args.write:

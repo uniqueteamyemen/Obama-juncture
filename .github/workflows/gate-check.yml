@@ -215,10 +215,18 @@ jobs:
         if: success()
         run: python scripts/fetch_quantitative.py
 
+      - name: Build v3 DCPD corpus when absent
+        if: success()
+        run: |
+          if [ ! -f data/v3_dcpd_corpus_2009_2017.csv ]; then
+            python scripts/fetch_v3_dcpd.py
+          fi
+
       - name: Run gate and v2 runtime acceptance tests
         id: tests
         env:
           RUN_V2_IMPLEMENTATION_TESTS: "1"
+          RUN_V3_CORPUS_TESTS: "1"
         run: python -m unittest discover -s tests -v
 
       - name: Download Evidence Gate shard artifacts
@@ -278,6 +286,9 @@ jobs:
               "data/timeline.csv": {"gate_status", "gate_notes", "source_archive_url"},
               "data/investigation_queue.csv": {"status"},
           }
+          v3_events = Path("data/v3_issue_status_events.csv")
+          if v3_events.exists():
+              allowed[str(v3_events)] = {"gate_status", "gate_notes", "source_archive_url"}
           for filename, mutable in allowed.items():
               before = subprocess.check_output(["git", "show", f"HEAD:{filename}"], text=True)
               after = Path(filename).read_text(encoding="utf-8-sig")
@@ -313,7 +324,9 @@ jobs:
             data/presidential_benchmark_obama.csv \
             data/presidential_benchmark_obama_comparison.csv \
             data/presidential_benchmark_pre_2009.csv \
-            data/presidential_benchmark_all_presidents.csv; do
+            data/presidential_benchmark_all_presidents.csv \
+            data/v3_issue_status_events.csv \
+            data/v3_dcpd_corpus_2009_2017.csv; do
             if [ -f "$file" ]; then git add "$file"; fi
           done
           for file in \
@@ -374,4 +387,6 @@ jobs:
             data/presidential_benchmark_obama_comparison.csv
             data/presidential_benchmark_pre_2009.csv
             data/presidential_benchmark_all_presidents.csv
+            data/v3_issue_status_events.csv
+            data/v3_dcpd_corpus_2009_2017.csv
           if-no-files-found: warn
