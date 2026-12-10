@@ -222,11 +222,23 @@ jobs:
             python scripts/fetch_v3_dcpd.py
           fi
 
+      - name: Run v3 Abandonment Detector and verify deterministic outputs
+        if: success()
+        run: |
+          python scripts/detect_abandonment.py
+          git diff --exit-code \
+            outputs/v3_abandonment_signals.csv \
+            outputs/v3_attention_matrix.csv \
+            outputs/v3_lifecycle_matrix.csv \
+            outputs/v3_corpus_manifest.json \
+            outputs/v3_abandonment_report.md
+
       - name: Run gate and v2 runtime acceptance tests
         id: tests
         env:
           RUN_V2_IMPLEMENTATION_TESTS: "1"
           RUN_V3_CORPUS_TESTS: "1"
+          RUN_V3_DETECTOR_TESTS: "1"
         run: python -m unittest discover -s tests -v
 
       - name: Download Evidence Gate shard artifacts
@@ -339,7 +351,12 @@ jobs:
             outputs/juncture_precursors.csv \
             outputs/juncture_summary.json \
             outputs/juncture_report.md \
-            outputs/juncture_artifact_manifest.json; do
+            outputs/juncture_artifact_manifest.json \
+            outputs/v3_abandonment_signals.csv \
+            outputs/v3_attention_matrix.csv \
+            outputs/v3_lifecycle_matrix.csv \
+            outputs/v3_corpus_manifest.json \
+            outputs/v3_abandonment_report.md; do
             if [ -f "$file" ]; then git add "$file"; fi
           done
           if ! git diff --cached --quiet; then

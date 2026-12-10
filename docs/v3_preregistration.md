@@ -23,7 +23,7 @@ All `v3` data and code live in dedicated `v3` artifacts:
 - `data/v3_dcpd_corpus_2009_2017.csv` (admitted Obama `DCPD` index — PR #19)
 - `data/v3_issue_register.csv` (the 6 frozen tracked issues — PR #19)
 - `data/v3_issue_status_events.csv` (sourced commitment and resolution events verified by `Evidence Gate` — PR #19)
-- `scripts/detect_abandonment.py` (`v3` causal detector — PR #20)
+- `scripts/detect_abandonment.py` (`v3` causal detector — PR #21)
 
 ---
 
@@ -110,9 +110,9 @@ Every issue matcher operates strictly on admitted non-pro-forma Obama `DCPD` doc
 | :--- | :--- | :--- |
 | Tenure scope lock | Exactly `33` quarters (`2009-Q1`–`2017-Q1`); outside quarters marked `not_applicable`; post-`2017-01-19` documents excluded | Contract + Runtime (`PR #19`/`#20`) |
 | `DCPD` corpus integrity | Only `^DCPD-\d{9}$` attributed to `Barack H. Obama`; `DIGEST`/`CHECKLIST`/`ACTSAPPROVED`/`NOMINATIONS` excluded; annual pro-forma notices filtered | Contract + Runtime (`PR #19`) |
-| Closure protection (`negative controls`) | Zero `abandonment_onset` alerts emitted on `ISS-02`, `ISS-05`, or `ISS-06` after their verified `closed` quarter | Contract + Runtime (`PR #20`) |
-| No-lookahead invariance | Appending or modifying observations in `t+1..` leaves all signals and baselines at `<= t` bit-for-bit identical | Contract + Runtime (`PR #20`) |
-| `v2` non-interference | `scripts/detect_juncture.py`, `data/timeline.csv`, `data/anchors.csv`, and `data/divergence_pairs.csv` remain unchanged | Contract (`PR #15`) + Runtime (`PR #20`) |
+| Closure protection (`negative controls`) | Zero `abandonment_onset` alerts emitted on `ISS-02`, `ISS-05`, or `ISS-06` after their verified `closed` quarter | Contract + Runtime (`PR #21`) |
+| No-lookahead invariance | Appending or modifying observations in `t+1..` leaves all signals and baselines at `<= t` bit-for-bit identical | Contract + Runtime (`PR #21`) |
+| `v2` non-interference | `scripts/detect_juncture.py`, `data/timeline.csv`, `data/anchors.csv`, and `data/divergence_pairs.csv` remain unchanged | Contract (`PR #15`) + Runtime (`PR #21`) |
 ---
 
 ## 7. Pre-Registration Amendment Log (`PR #17` — Applied Prior to Fetching `DCPD` Data)
@@ -120,4 +120,4 @@ Every issue matcher operates strictly on admitted non-pro-forma Obama `DCPD` doc
 - **Amendment A1 — Symmetric Pro-Forma Exclusion:** The exact title pattern `^Continuation of the National Emergency` is excluded from both `N_i[t]` and `N_total[t]`; no subjective or qualitative title filtering is allowed.
 - **Amendment A2 — Fixed Causal Baseline:** `W_0(i) = [t_0(i), t_0(i) + 2]` is fixed at three consecutive quarters. No alarm fires before `t >= t_0(i) + 3`. An issue closing before the complete baseline window is observed transitions to `"closed"` with `0` alerts; the baseline is not shortened or padded (**without zero-imputation**).
 - **Amendment A3 — A Priori Salience Floor and Calibration Disclosure:** `S_min = 0.005` is fixed a priori. Only `theta_drop` is calibrated on (`ISS-01`, `ISS-02`; `n=2`). This establishes directional separation only; it does **not** establish statistical generalization.
-- **Amendment A4 — Staged Runtime Test Gates:** `RUN_V3_CORPUS_TESTS=1` is enforced in CI on PR #19 when the DCPD corpus is delivered; `RUN_V3_DETECTOR_TESTS=1` is enforced in CI on PR #20 when the abandonment detector is delivered. Contract documentation tests remain active on every commit.
+- **Amendment A4 — Staged Runtime Test Gates:** `RUN_V3_CORPUS_TESTS=1` is enforced in CI on PR #19 when the DCPD corpus is delivered; `RUN_V3_DETECTOR_TESTS=1` is enforced in CI on PR #21 when the abandonment detector is delivered. Contract documentation tests remain active on every commit.

@@ -3,15 +3,18 @@
 Contract documentation tests run on every commit.
 Runtime acceptance tests are staged strictly by delivery PR:
 - RUN_V3_CORPUS_TESTS=1   (enabled in CI by PR #19 once DCPD corpus lands)
-- RUN_V3_DETECTOR_TESTS=1 (enabled in CI by PR #20 once abandonment detector lands)
+- RUN_V3_DETECTOR_TESTS=1 (enabled in CI by PR #21 once abandonment detector lands)
 """
 
 from __future__ import annotations
 
 import csv
+import hashlib
 import importlib.util
+import json
 import os
 import re
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -287,7 +290,7 @@ class V3CorpusAcceptanceTests(unittest.TestCase):
 
 @unittest.skipUnless(
     os.environ.get("RUN_V3_DETECTOR_TESTS") == "1",
-    "v3 detector acceptance tests activate when PR #20 delivers scripts/detect_abandonment.py",
+    "v3 detector acceptance tests activate when PR #21 delivers scripts/detect_abandonment.py",
 )
 class V3DetectorAcceptanceTests(unittest.TestCase):
     def _load_detector(self):
@@ -329,6 +332,189 @@ class V3DetectorAcceptanceTests(unittest.TestCase):
             [row for row in mutated_rows if row["quarter"] <= cutoff],
             expected_prefix,
         )
+
+
+    def _write_synthetic_inputs(self, root, shares_by_quarter, close_quarter=None):
+        detector = self._load_detector()
+        corpus_path = root / "synthetic_corpus.csv"
+        register_path = root / "synthetic_register.csv"
+        events_path = root / "synthetic_events.csv"
+        corpus_fields = [
+            "package_id", "date_issued", "quarter", "president", "title",
+            "mods_subjects", "matched_text_excerpts", "source_url",
+        ]
+        with corpus_path.open("w", encoding="utf-8", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=corpus_fields, lineterminator="\n")
+            writer.writeheader()
+            sequence = 0
+            for quarter in detector.QUARTERS:
+                year, q_number = int(quarter[:4]), int(quarter[-1])
+                month = (q_number - 1) * 3 + 2
+                for index in range(10):
+                    sequence += 1
+                    writer.writerow({
+                        "package_id": f"DCPD-{200900000 + sequence:09d}",
+                        "date_issued": f"{year}-{month:02d}-15",
+                        "quarter": quarter,
+                        "president": "Barack H. Obama",
+                        "title": "Guantanamo policy statement" if index < shares_by_quarter.get(quarter, 0) else "Routine presidential statement",
+                        "mods_subjects": "",
+                        "matched_text_excerpts": "",
+                        "source_url": "https://example.test/document",
+                    })
+
+        register_fields = [
+            "issue_id", "issue_slug", "issue_name", "split", "is_negative_control",
+            "commitment_quarter", "commitment_date", "commitment_event_id",
+            "resolution_quarter", "resolution_date", "resolution_event_id", "expected_terminal_status",
+        ]
+        with register_path.open("w", encoding="utf-8", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=register_fields, lineterminator="\n")
+            writer.writeheader()
+            writer.writerow({
+                "issue_id": "ISS-01",
+                "issue_slug": "guantanamo_closure",
+                "issue_name": "Synthetic Guantanamo issue",
+                "split": "calibration",
+                "is_negative_control": "false",
+                "commitment_quarter": "2009-Q1",
+                "commitment_date": "2009-01-22",
+                "commitment_event_id": "SYN-OPEN",
+                "resolution_quarter": close_quarter or "",
+                "resolution_date": "2009-04-15" if close_quarter else "",
+                "resolution_event_id": "SYN-CLOSE" if close_quarter else "",
+                "expected_terminal_status": "closed" if close_quarter else "open",
+            })
+
+        event_fields = [
+            "event_id", "issue_id", "status_transition", "quarter", "date", "date_precision",
+            "event_description", "category", "sub_category", "source_url", "source_type",
+            "included_reason", "decision_type", "decision_actor", "impact_scope",
+            "source_archive_url", "gate_status", "gate_notes",
+        ]
+        synthetic_events = [{
+            "event_id": "SYN-OPEN", "issue_id": "ISS-01", "status_transition": "open",
+            "quarter": "2009-Q1", "date": "2009-01-22", "date_precision": "day",
+            "event_description": "Synthetic open commitment", "category": "Security",
+            "sub_category": "Executive_Order", "source_url": "https://example.test/open",
+            "source_type": "primary", "included_reason": "Synthetic commitment evidence",
+            "decision_type": "exerted", "decision_actor": "Obama", "impact_scope": "national",
+            "source_archive_url": "https://example.test/archive-open", "gate_status": "passed",
+            "gate_notes": "",
+        }]
+        if close_quarter:
+            synthetic_events.append({
+                "event_id": "SYN-CLOSE", "issue_id": "ISS-01", "status_transition": "closed",
+                "quarter": close_quarter, "date": "2009-04-15", "date_precision": "day",
+                "event_description": "Synthetic early resolution", "category": "Security",
+                "sub_category": "Legislation", "source_url": "https://example.test/close",
+                "source_type": "primary", "included_reason": "Synthetic closure evidence",
+                "decision_type": "exerted", "decision_actor": "Obama", "impact_scope": "national",
+                "source_archive_url": "https://example.test/archive-close", "gate_status": "passed",
+                "gate_notes": "",
+            })
+        with events_path.open("w", encoding="utf-8", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=event_fields, lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(synthetic_events)
+        return corpus_path, register_path, events_path
+
+    def test_early_closure_before_baseline_completion_keeps_baseline_unformed(self):
+        detector = self._load_detector()
+        with tempfile.TemporaryDirectory() as directory:
+            paths = self._write_synthetic_inputs(
+                Path(directory), {"2009-Q1": 1}, close_quarter="2009-Q2"
+            )
+            rows = detector.evaluate_all(
+                corpus_path=paths[0], register_path=paths[1], events_path=paths[2]
+            )
+        self.assertEqual(len(rows), 33)
+        self.assertTrue(all(row["baseline_share_s0"] == "" for row in rows))
+        self.assertTrue(all(row["abandonment_onset"] == "0" for row in rows))
+        self.assertTrue(any(row["issue_status"] == "closed" for row in rows))
+
+    def test_onset_only_suppression_and_rebound_rearms_a_new_episode(self):
+        detector = self._load_detector()
+        shares = {
+            "2009-Q1": 1, "2009-Q2": 1, "2009-Q3": 1,
+            "2010-Q3": 6,
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            paths = self._write_synthetic_inputs(Path(directory), shares)
+            rows = detector.evaluate_all(
+                corpus_path=paths[0], register_path=paths[1], events_path=paths[2]
+            )
+        by_quarter = {row["quarter"]: row for row in rows}
+        self.assertEqual(by_quarter["2010-Q1"]["signal_state"], "abandonment_onset")
+        self.assertEqual(by_quarter["2010-Q2"]["signal_state"], "sustained_low")
+        self.assertEqual(by_quarter["2010-Q3"]["signal_state"], "rebound")
+        self.assertEqual(by_quarter["2011-Q1"]["signal_state"], "abandonment_onset")
+        self.assertEqual(by_quarter["2010-Q1"]["episode_id"], "1")
+        self.assertEqual(by_quarter["2011-Q1"]["episode_id"], "2")
+
+    def test_manifest_hashes_all_v3_artifacts_and_regeneration_is_bitwise_deterministic(self):
+        detector = self._load_detector()
+        manifest_path = ROOT / "outputs" / "v3_corpus_manifest.json"
+        self.assertTrue(manifest_path.exists(), "Missing v3 corpus manifest")
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        expected_paths = {
+            path.relative_to(ROOT).as_posix()
+            for path in list((ROOT / "data").glob("v3_*"))
+            + [
+                path for path in (ROOT / "outputs").glob("v3_*")
+                if path.name != "v3_corpus_manifest.json"
+            ]
+        }
+        self.assertEqual(set(manifest["sha256"]), expected_paths)
+        for relative_path, expected_sha in manifest["sha256"].items():
+            actual_sha = hashlib.sha256((ROOT / relative_path).read_bytes()).hexdigest()
+            self.assertEqual(actual_sha, expected_sha, relative_path)
+
+        generated_names = (
+            "v3_abandonment_signals.csv",
+            "v3_attention_matrix.csv",
+            "v3_lifecycle_matrix.csv",
+            "v3_corpus_manifest.json",
+            "v3_abandonment_report.md",
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            regenerated = Path(directory) / "outputs"
+            detector.generate_outputs(output_dir=regenerated)
+            for name in generated_names:
+                self.assertEqual(
+                    (regenerated / name).read_bytes(),
+                    (ROOT / "outputs" / name).read_bytes(),
+                    f"Non-deterministic regeneration: {name}",
+                )
+
+    def test_no_lookahead_is_invariant_at_all_preregistered_cutoffs(self):
+        detector = self._load_detector()
+        full_rows = detector.evaluate_all()
+        for cutoff in ("2009-Q3", "2010-Q4", "2012-Q4", "2015-Q2"):
+            expected = [row for row in full_rows if row["quarter"] <= cutoff]
+            truncated = detector.evaluate_all(max_quarter=cutoff)
+            self.assertEqual(truncated, expected, f"Lookahead detected at {cutoff}")
+            self.assertTrue(all(row["quarter"] <= cutoff for row in truncated))
+
+    def test_exact_198_rows_valid_states_and_negative_control_post_closure_safety(self):
+        allowed_states = {
+            "not_applicable", "baseline_forming", "below_salience_floor",
+            "active_monitoring", "abandonment_onset", "sustained_low", "rebound", "closed",
+        }
+        signals_path = ROOT / "outputs" / "v3_abandonment_signals.csv"
+        with signals_path.open(encoding="utf-8", newline="") as stream:
+            rows = list(csv.DictReader(stream))
+        self.assertEqual(len(rows), 198)
+        for issue_id in ("ISS-01", "ISS-02", "ISS-03", "ISS-04", "ISS-05", "ISS-06"):
+            self.assertEqual(sum(row["issue_id"] == issue_id for row in rows), 33)
+        self.assertTrue(all(row["signal_state"] in allowed_states for row in rows))
+        for issue_id in ("ISS-02", "ISS-05", "ISS-06"):
+            closed_rows = [
+                row for row in rows
+                if row["issue_id"] == issue_id and row["issue_status"] == "closed"
+            ]
+            self.assertTrue(closed_rows, f"{issue_id} has no verified closed period")
+            self.assertTrue(all(row["abandonment_onset"] == "0" for row in closed_rows))
 
 
 if __name__ == "__main__":
