@@ -1,0 +1,63 @@
+{
+  "calibration_n": 2,
+  "corpus_rows": 7771,
+  "events_count": 10,
+  "frozen_parameters": {
+    "s_min": 0.005,
+    "theta_drop": 0.25,
+    "theta_rebound": 0.5
+  },
+  "issues_count": 6,
+  "quarters_covered": 33,
+  "schema_version": "v3-corpus-manifest/1.0",
+  "scope_window": {
+    "end_date": "2017-01-19",
+    "end_quarter": "2017-Q1",
+    "quarters_covered": [
+      "2009-Q1",
+      "2009-Q2",
+      "2009-Q3",
+      "2009-Q4",
+      "2010-Q1",
+      "2010-Q2",
+      "2010-Q3",
+      "2010-Q4",
+      "2011-Q1",
+      "2011-Q2",
+      "2011-Q3",
+      "2011-Q4",
+      "2012-Q1",
+      "2012-Q2",
+      "2012-Q3",
+      "2012-Q4",
+      "2013-Q1",
+      "2013-Q2",
+      "2013-Q3",
+      "2013-Q4",
+      "2014-Q1",
+      "2014-Q2",
+      "2014-Q3",
+      "2014-Q4",
+      "2015-Q1",
+      "2015-Q2",
+      "2015-Q3",
+      "2015-Q4",
+      "2016-Q1",
+      "2016-Q2",
+      "2016-Q3",
+      "2016-Q4",
+      "2017-Q1"
+    ],
+    "start_date": "2009-01-20",
+    "start_quarter": "2009-Q1"
+  },
+  "sha256": {
+    "data/v3_dcpd_corpus_2009_2017.csv": "14dbdfe3a60301cf70a49061450a36deaa5e42cee8498bfc51398a1e50b2486f",
+    "data/v3_issue_register.csv": "289efae57999b0f3fd3743f96d89621b9edcb1d47da5ffe969f853a346b623f5",
+    "data/v3_issue_status_events.csv": "7fbbd6eadca709506495a398ca5a0535152fb954dd29e75dede3545a8601abe1",
+    "outputs/v3_abandonment_report.md": "b94810143c6eea9bdf754da91f765f9b93153b477e9c669379a61cf83af30e8c",
+    "outputs/v3_abandonment_signals.csv": "7d6be3cb0835fd3b3d8ac31e78101765aaa0cd147a7363814971f978b2e4515b",
+    "outputs/v3_attention_matrix.csv": "daa29fee25a18a2c8e7b799a57b9f21d95e6f7497e3554b04108373e9b49eff8",
+    "outputs/v3_lifecycle_matrix.csv": "0ed44dd561486956e2d854c29a68abab4fddfe75ffe9c1652a5372e3c277dba5"
+  }
+}
