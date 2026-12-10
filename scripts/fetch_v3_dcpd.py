@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import csv
 import datetime as dt
+from concurrent.futures import ThreadPoolExecutor
 import json
 import re
 import subprocess
@@ -31,8 +32,9 @@ EXPECTED_QUARTERS = tuple(
 PACKAGE_RE = re.compile(r"^DCPD-\d{9}$")
 PRO_FORMA_RE = re.compile(r"^Continuation of the National Emergency", re.IGNORECASE)
 USER_AGENT = "Mozilla/5.0 (compatible; obama-juncture-v3-corpus-builder/1.0)"
-MAX_PARALLEL = 20
-BATCH_SIZE = 80
+MAX_PARALLEL = 24
+BATCH_SIZE = 500
+FALLBACK_WORKERS = 8
 MAX_DOWNLOAD_BYTES = 12 * 1024 * 1024
 
 # One first-occurrence context per frozen matching alternative/component is enough
@@ -244,7 +246,7 @@ def _fetch_url_urllib(url: str, retries: int = 4) -> bytes:
     for attempt in range(retries + 1):
         try:
             request = Request(url, headers={"User-Agent": USER_AGENT})
-            with urlopen(request, timeout=45) as response:
+            with urlopen(request, timeout=20) as response:
                 raw = response.read(MAX_DOWNLOAD_BYTES + 1)
                 if len(raw) > MAX_DOWNLOAD_BYTES:
                     raise ValueError(f"download exceeds {MAX_DOWNLOAD_BYTES} bytes: {url}")
@@ -273,40 +275,105 @@ def _valid_html(raw: bytes) -> bool:
     return bool(raw and extract_html_text(raw))
 
 
+def _curl_config_value(value: str) -> str:
+    """Escape a value for a double-quoted curl config-file entry."""
+    return value.replace("\\", "\\\\").replace('"', '\\"').replace("\r", "\\r").replace("\n", "\\n")
+
+
 def _download_many(
     jobs: list[tuple[str, str]],
     validator,
     batch_size: int = BATCH_SIZE,
+    label: str = "download",
 ) -> dict[str, bytes]:
-    """Prefer curl's HTTP/2 parallel mode; use urllib retries for missing/invalid files."""
+    """Download in bounded parallel batches, with concurrent fallback for failed items."""
     output: dict[str, bytes] = {}
+    total_batches = (len(jobs) + batch_size - 1) // batch_size
+
+    def fetch_fallback(job: tuple[str, str]):
+        key, url = job
+        try:
+            raw = _fetch_url_urllib(url)
+            if not validator(raw):
+                raise ValueError(f"fallback response failed validation: {url}")
+            return key, raw, None
+        except Exception as exc:
+            return key, None, exc
+
     for batch_number, offset in enumerate(range(0, len(jobs), batch_size)):
+        batch_started = time.monotonic()
         batch = jobs[offset:offset + batch_size]
+        failed: list[tuple[str, str]] = []
+        curl_ok = 0
+
         with tempfile.TemporaryDirectory(prefix=f"dcpd-batch-{batch_number}-") as temp_dir:
-            targets = {}
-            command = [
-                "curl", "-sS", "--http2", "-Z", "--parallel-max", str(MAX_PARALLEL),
-                "--fail", "--location", "--max-time", "90",
-            ]
+            targets: dict[str, Path] = {}
+            config_lines: list[str] = []
             for index, (key, url) in enumerate(batch):
                 target = Path(temp_dir) / f"{index:04d}.body"
                 targets[key] = target
-                command.extend(["--output", str(target), url])
+                config_lines.extend([
+                    f'url = "{_curl_config_value(url)}"',
+                    f'output = "{_curl_config_value(str(target))}"',
+                ])
+
+            cfg_path = Path(temp_dir) / "curl.conf"
+            cfg_path.write_text("\n".join(config_lines) + "\n", encoding="utf-8")
+
+            command = [
+                "curl", "-sS", "--http2", "-Z", "--parallel-max", str(MAX_PARALLEL),
+                "--fail", "--location", "--connect-timeout", "5", "--max-time", "15",
+                "--retry", "1", "-A", USER_AGENT, "-K", str(cfg_path),
+            ]
             try:
-                subprocess.run(command, check=False, capture_output=True, text=True, timeout=360)
+                subprocess.run(
+                    command,
+                    check=False,
+                    capture_output=True,
+                    text=True,
+                    timeout=120,
+                )
             except (FileNotFoundError, subprocess.TimeoutExpired):
                 pass
 
             for key, url in batch:
                 target = targets[key]
-                raw = target.read_bytes() if target.is_file() else b""
-                if not validator(raw):
-                    raw = _fetch_url_urllib(url)
-                if not validator(raw):
-                    raise RuntimeError(f"downloaded resource failed validation: {url}")
-                output[key] = raw
-    return output
+                try:
+                    raw = target.read_bytes() if target.is_file() else b""
+                except OSError:
+                    raw = b""
+                if validator(raw):
+                    output[key] = raw
+                    curl_ok += 1
+                else:
+                    failed.append((key, url))
 
+        fallback_errors: list[str] = []
+        first_error: Exception | None = None
+        if failed:
+            with ThreadPoolExecutor(max_workers=FALLBACK_WORKERS) as executor:
+                for key, raw, error in executor.map(fetch_fallback, failed):
+                    if error is not None:
+                        fallback_errors.append(f"{key}: {error}")
+                        if first_error is None:
+                            first_error = error
+                    else:
+                        output[key] = raw
+
+        elapsed = time.monotonic() - batch_started
+        print(
+            f"[{label}] batch {batch_number + 1}/{total_batches}: "
+            f"total={len(batch)} curl_ok={curl_ok} fallback={len(failed)} "
+            f"elapsed={elapsed:.1f}s",
+            flush=True,
+        )
+        if fallback_errors:
+            raise RuntimeError(
+                f"{len(fallback_errors)} {label} item(s) failed validation after fallback; "
+                f"first failure: {fallback_errors[0]}"
+            ) from first_error
+
+    return output
 
 def _sitemap_locs(xml_content: bytes) -> list[str]:
     root = ET.fromstring(xml_content)
@@ -345,15 +412,19 @@ def _collect_package_ids() -> list[str]:
 
 
 def build_corpus(output_path: Path = DEFAULT_OUTPUT) -> list[dict[str, str]]:
+    print("[dcpd] collecting package IDs from GovInfo sitemaps", flush=True)
     package_ids = _collect_package_ids()
+    print(f"[dcpd] package ID collection complete: {len(package_ids)} IDs", flush=True)
     metadata_jobs = [(package_id, METADATA_URL.format(package_id=package_id))
                      for package_id in package_ids]
     metadata: dict[str, dict[str, str]] = {}
+    print(f"[dcpd] MODS metadata phase started: {len(metadata_jobs)} packages", flush=True)
     for offset in range(0, len(metadata_jobs), BATCH_SIZE):
         batch = metadata_jobs[offset:offset + BATCH_SIZE]
-        raw_by_id = _download_many(batch, _valid_xml)
+        raw_by_id = _download_many(batch, _valid_xml, label="mods")
         for package_id, _ in batch:
             metadata[package_id] = parse_mods_metadata(raw_by_id[package_id])
+    print(f"[dcpd] MODS metadata phase complete: {len(metadata)} packages parsed", flush=True)
 
     admitted: list[dict[str, str]] = []
     for package_id in package_ids:
@@ -373,13 +444,15 @@ def build_corpus(output_path: Path = DEFAULT_OUTPUT) -> list[dict[str, str]]:
         raise RuntimeError("DCPD admission rules produced an empty Obama corpus")
 
     html_jobs = [(row["package_id"], row["source_url"]) for row in admitted]
+    print(f"[dcpd] HTML extraction phase started: {len(html_jobs)} admitted documents", flush=True)
+    by_id = {row["package_id"]: row for row in admitted}
     for offset in range(0, len(html_jobs), BATCH_SIZE):
         batch = html_jobs[offset:offset + BATCH_SIZE]
-        raw_by_id = _download_many(batch, _valid_html)
-        by_id = {row["package_id"]: row for row in admitted}
+        raw_by_id = _download_many(batch, _valid_html, label="html")
         for package_id, _ in batch:
             body = extract_html_text(raw_by_id[package_id])
             by_id[package_id]["matched_text_excerpts"] = extract_matching_excerpts(body)
+    print(f"[dcpd] HTML extraction phase complete: {len(html_jobs)} documents processed", flush=True)
 
     admitted.sort(key=lambda row: (row["date_issued"], row["package_id"]))
     seen_ids = [row["package_id"] for row in admitted]
