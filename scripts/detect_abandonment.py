@@ -40,7 +40,7 @@ ISSUE_RULES = {
         "section5:transparency_sec215",
         (re.compile(
             r"freedom of information act|transparency and open government|"
-            r"\bsection 215\b|bulk.{0,25}metadata|usa freedom act|"
+            r"section 215|bulk.{0,25}metadata|usa freedom act|"
             r"signals intelligence|ppd-?28", re.I
         ),),
     ),
