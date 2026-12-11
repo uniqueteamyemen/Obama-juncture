@@ -4,7 +4,7 @@ A source-backed historical record for examining the Obamism critical-juncture hy
 
 ## Project status
 
-Initial research batch and evidence-verification workflow are in place. The five timeline records are experimental and remain subject to the Evidence Gate.
+**Case Study Closed / Frozen at v2+v3 (2026-12-11).** The bounded historical case study is complete. Its final scope, findings, limitations, and reproducibility record are documented in the [Final Research Report](docs/FINAL_REPORT.md). The v2 and v3 analytical baseline is frozen; the repository does not claim a general cross-domain causal engine or external predictive validity.
 
 ## Repository structure
 
